@@ -1,0 +1,10 @@
+# personal data - never commit
+activity*.db
+activity*.db-*
+tracker.log*
+exports/
+report.html
+config.json
+config.json.tmp
+
+__pycache__/

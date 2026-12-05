@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeprint – My Activity</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10);
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4;
+    --s6: #008300; --s7: #6250d6; --s8: #e34948; --other: #898781; --idle: #c3c2b7; --off: #52514e; --x1: #5f7189; --x2: #9aa9bd; --x3: #36435a; --x4: #c2ccd9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10);
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
+      --s6: #0ca30c; --s7: #9085e9; --s8: #e66767; --other: #898781; --idle: #52514e; --off: #c3c2b7; --x1: #8799b0; --x2: #55657c; --x3: #b9c5d6; --x4: #3d4a5e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; flex: 1 1 auto; }
+  h2 { font-size: 14px; margin: 0 0 12px; font-weight: 600; }
+  .nav { display: flex; align-items: center; gap: 6px; }
+  button, input[type=date] { font: inherit; color: var(--ink); background: var(--surface);
+         border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+  button { cursor: pointer; } button:disabled { opacity: .35; cursor: default; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+          padding: 16px; margin-bottom: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+  .tile .lbl { color: var(--ink2); font-size: 12px; }
+  .tile .val { font-size: 24px; font-weight: 600; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .two .card { margin-bottom: 0; }
+  .bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 8px 10px; align-items: center; }
+  .bars .name { display: flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .track { height: 12px; }
+  .fill { height: 12px; border-radius: 0 4px 4px 0; min-width: 2px; }
+  .num { font-variant-numeric: tabular-nums; color: var(--ink2); text-align: right; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { fill: var(--ink2); font-size: 12px; }
+  svg .tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  svg .sect { fill: var(--muted); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+  svg rect.seg { cursor: default; stroke: var(--surface); stroke-width: 1; }
+  svg rect.seg:hover { opacity: .75; }
+  #tip { position: fixed; pointer-events: none; display: none; background: var(--surface); color: var(--ink);
+         border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+         box-shadow: 0 4px 16px rgba(0,0,0,.18); z-index: 10; max-width: 260px; }
+  #tip b { display: block; } #tip span { color: var(--ink2); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink2); font-weight: 500; font-size: 12px; }
+  td input, td select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; width: 100%; min-width: 130px; }
+  td button { padding: 4px 12px; }
+  td input[type="checkbox"], th input[type="checkbox"] { width: auto; min-width: 0; margin: 0; vertical-align: middle; }
+  .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; color: var(--ink2); font-size: 12px; }
+  .bulk input { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; flex: 1 1 260px; max-width: 420px; }
+  .bulk input:disabled { opacity: .5; }
+  #cats th { cursor: pointer; user-select: none; white-space: nowrap; }
+  #cats th:hover { color: var(--ink); }
+  #cats th::after { content: attr(data-arrow); }
+  #cats th.over { box-shadow: inset 2px 0 0 var(--ink); color: var(--ink); }
+  td.t { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  details summary { cursor: pointer; font-weight: 600; }
+  #cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
+  #cards > .card { margin: 0; grid-column: 1 / -1; min-width: 0; }
+  #cards > .card.half { grid-column: auto; }
+  #cards > .card.tall { grid-row: span 3; }                /* Time by Tool: the next three half cards stack beside it */
+  @media (max-width: 700px) { #cards > .card.half { grid-column: 1 / -1; grid-row: auto; } }
+  .card > details > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; list-style: none; font-size: 14px; }
+  .card > details > summary::-webkit-details-marker { display: none; }
+  .card > details > summary::before { content: "▸"; color: var(--muted); width: 10px; }
+  .card > details[open] > summary::before { content: "▾"; }
+  .card > details:not([open]) > summary { margin-bottom: 0; }
+  .card summary .ttl { flex: 1 1 auto; }
+  .card summary .grip { cursor: grab; color: var(--muted); padding: 0 4px; font-weight: 400; }
+  .card summary .grip:hover { color: var(--ink); }
+  #cards > .card.dropat { outline: 2px dashed var(--muted); outline-offset: 2px; }
+  details[open] summary { margin-bottom: 12px; }
+  .empty { color: var(--ink2); padding: 24px 0; text-align: center; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  label.chk { color: var(--ink2); font-size: 12px; font-weight: 400; margin-left: 12px; }
+  .scroll { overflow-x: auto; }
+  .cardhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .cardhead h2 { margin: 0; flex: 1 1 auto; }
+  .switch { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .switch button { border: 0; border-radius: 0; padding: 4px 10px; font-size: 12px; background: transparent; color: var(--ink2); }
+  .switch button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--ink2); }
+  .legend .lg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .legend svg { display: inline-block; width: 12px; height: 12px; flex: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>My Activity</h1>
+    <div class="nav">
+      <button id="prev" aria-label="Previous day">◀</button>
+      <input type="date" id="day">
+      <button id="next" aria-label="Next day">▶</button>
+      <button id="today">Today</button>
+    </div>
+  </header>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div id="cards">
+    <div class="card" data-card="day">
+      <details open>
+        <summary><span class="ttl">Day overview</span>
+          <div class="switch" id="colorSwitch" role="group" aria-label="Colour by">
+            <button data-color="tool">By tool</button><button data-color="category">By category</button><button data-color="context">By context</button>
+          </div>
+          <div class="switch" role="group" aria-label="View">
+            <button data-view="timeline">Timeline</button><button data-view="hour">By hour</button>
+          </div>
+        <span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div class="scroll"><div id="timeline"></div></div>
+        <div class="note" id="chartNote"></div>
+      </details>
+    </div>
+    <div class="card" data-card="category" id="groupCard" hidden>
+      <details open>
+        <summary><span class="ttl">Time by Category</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div id="byGroup"></div>
+      </details>
+    </div>
+    <div class="card half tall" data-card="tool">
+      <details open>
+        <summary><span class="ttl">Time by Tool</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div id="byTool"></div>
+      </details>
+    </div>
+    <div class="card half" data-card="context">
+      <details open>
+        <summary><span class="ttl">Time by Context</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div id="byContext"></div>
+      </details>
+    </div>
+    <div class="card half" data-card="agent">
+      <details open>
+        <summary><span class="ttl">Time by AI Agent</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div id="byVariant"></div>
+      </details>
+    </div>
+    <div class="card half" data-card="app">
+      <details open>
+        <summary><span class="ttl">“Other” by application</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div id="byApp"></div>
+      </details>
+    </div>
+    <div class="card" data-card="conversation" id="convCard" hidden>
+      <details open>
+        <summary><span class="ttl">Time by Conversation</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div id="byConv"></div>
+        <div class="note">Conversation names come from the browser tab name or the app window. They are stored only for tools marked <code>variant_from_title</code> or <code>variant_from_ui_title</code> in config.json; check this card before sharing the report.</div>
+      </details>
+    </div>
+    <div class="card" data-card="idle">
+      <details open>
+        <summary><span class="ttl">Idle time, sleep and measurement gaps</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div id="idleTable"></div>
+      </details>
+    </div>
+    <div class="card" data-card="segments">
+      <details>
+        <summary><span class="ttl">All segments (from–to)</span>
+          <label class="chk"><input type="checkbox" id="hideShort" checked> hide shorter than 1 min</label>
+        <span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div id="allTable"></div>
+      </details>
+    </div>
+    <div class="card" data-card="discover" id="discover">
+      <details open>
+        <summary><span class="ttl">Websites to classify (discovery mode)</span>
+          <span class="note" id="discState" style="margin:0;font-weight:400"></span>
+          <button id="discToggle" hidden></button>
+          <button id="discForget" hidden>Erase stored website names</button>
+        <span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div id="discBody"></div>
+        <div class="note" id="discNote"></div>
+      </details>
+    </div>
+    <div class="card" data-card="rules" id="cats">
+      <details open>
+        <summary><span class="ttl">Categories and rules</span> <span class="note" id="catState" style="font-weight:400;margin:0" aria-live="polite"></span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div id="catBody"></div>
+        <div class="note" id="catNote"></div>
+      </details>
+    </div>
+  </div>
+  <div class="note" id="foot"></div>
+</main>
+<div id="tip"></div>
+
+<script>
+const DATA = {"generated": "2026-12-03T21:50:00", "tools": ["ChatGPT", "Claude", "GrokBot", "VS Code", "GitHub", "Terminal", "Gmail", "Slack", "LinkedIn", "X", "YouTube", "Google Docs", "Excel", "Spotify", "Local OS"], "contexts": ["Client work", "My company", "Personal", "Local OS"], "defaultContext": "Unassigned", "toolContext": {"ChatGPT": "My company", "Claude": "My company", "GrokBot": "My company", "VS Code": "Client work", "GitHub": "Client work", "Terminal": "Client work", "Gmail": "My company", "Slack": "Client work", "LinkedIn": "My company", "X": "My company", "YouTube": "Personal", "Google Docs": "My company", "Excel": "Client work", "Spotify": "Personal", "Local OS": "Local OS"}, "rules": [{"tool": "ChatGPT", "process": [], "domain": ["chatgpt.com"]}, {"tool": "Claude", "process": ["claude"], "domain": []}, {"tool": "GrokBot", "process": ["grokbot"], "domain": []}, {"tool": "VS Code", "process": ["code"], "domain": []}, {"tool": "GitHub", "process": [], "domain": ["github.com"]}, {"tool": "Terminal", "process": ["windowsterminal"], "domain": []}, {"tool": "Gmail", "process": [], "domain": ["mail.google.com"]}, {"tool": "Slack", "process": ["slack"], "domain": []}, {"tool": "LinkedIn", "process": [], "domain": ["linkedin.com"]}, {"tool": "X", "process": [], "domain": ["x.com"]}, {"tool": "YouTube", "process": [], "domain": ["youtube.com"]}, {"tool": "Google Docs", "process": [], "domain": ["docs.google.com"]}, {"tool": "Excel", "process": ["excel"], "domain": []}, {"tool": "Spotify", "process": ["spotify"], "domain": []}, {"tool": "Local OS", "process": ["explorer"], "domain": []}], "ctxRules": [{"context": "Client work", "process": ["teams"], "domain": ["portal.example-client.com"]}, {"context": "My company", "process": [], "domain": ["mycompany.example"]}, {"context": "Personal", "process": ["photos"], "domain": ["bank.example.com"]}, {"context": "Local OS", "process": [], "domain": []}], "browsers": ["chrome", "msedge", "firefox"], "toolCategory": {"ChatGPT": "AI", "Claude": "AI", "GrokBot": "AI", "VS Code": "Development", "GitHub": "Development", "Terminal": "Development", "Gmail": "Communication", "Slack": "Communication", "LinkedIn": "Social Media", "X": "Social Media", "YouTube": "Social Media", "Google Docs": "Documents", "Excel": "Documents"}, "discovery": true, "titleTools": ["ChatGPT", "Claude"], "api": null, "segments": [{"id": 1, "start": "2026-12-03T00:00:00", "end": "2026-12-03T07:38:00", "kind": "off", "detail": "sleep", "tool": null, "context": null, "variant": null, "app": null, "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 2, "start": "2026-12-03T07:38:00", "end": "2026-12-03T07:40:00", "kind": "untracked", "detail": "not_running", "tool": null, "context": null, "variant": null, "app": null, "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 3, "start": "2026-12-03T07:40:00", "end": "2026-12-03T07:41:57", "kind": "active", "detail": null, "tool": "Slack", "context": "Client work", "variant": null, "app": "slack", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 4, "start": "2026-12-03T07:41:57", "end": "2026-12-03T07:47:11", "kind": "active", "detail": null, "tool": "Gmail", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 5, "start": "2026-12-03T07:47:11", "end": "2026-12-03T08:09:30", "kind": "active", "detail": null, "tool": "ChatGPT", "context": "My company", "variant": "Newsletter draft – December", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 6, "start": "2026-12-03T08:09:30", "end": "2026-12-03T08:13:52", "kind": "active", "detail": null, "tool": "Gmail", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 7, "start": "2026-12-03T08:13:52", "end": "2026-12-03T08:16:35", "kind": "active", "detail": null, "tool": "Slack", "context": "Client work", "variant": null, "app": "slack", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 8, "start": "2026-12-03T08:16:35", "end": "2026-12-03T08:20:52", "kind": "active", "detail": null, "tool": "Gmail", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 9, "start": "2026-12-03T08:20:52", "end": "2026-12-03T08:33:29", "kind": "active", "detail": null, "tool": "ChatGPT", "context": "My company", "variant": "Weekend trip ideas", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 10, "start": "2026-12-03T08:33:29", "end": "2026-12-03T08:39:04", "kind": "active", "detail": null, "tool": "Other", "context": "Unassigned", "variant": "forum.example.net", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 11, "start": "2026-12-03T08:39:04", "end": "2026-12-03T08:41:37", "kind": "active", "detail": null, "tool": "Gmail", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 12, "start": "2026-12-03T08:41:37", "end": "2026-12-03T08:44:45", "kind": "active", "detail": null, "tool": "Local OS", "context": "Local OS", "variant": null, "app": "explorer", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 13, "start": "2026-12-03T08:44:45", "end": "2026-12-03T08:50:01", "kind": "active", "detail": null, "tool": "Slack", "context": "Client work", "variant": null, "app": "slack", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 14, "start": "2026-12-03T08:50:01", "end": "2026-12-03T08:53:18", "kind": "active", "detail": null, "tool": "Gmail", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 15, "start": "2026-12-03T08:53:18", "end": "2026-12-03T09:00:00", "kind": "active", "detail": null, "tool": "ChatGPT", "context": "My company", "variant": "Q1 marketing plan", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 16, "start": "2026-12-03T09:00:00", "end": "2026-12-03T09:06:07", "kind": "active", "detail": null, "tool": "GitHub", "context": "Client work", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 17, "start": "2026-12-03T09:06:07", "end": "2026-12-03T09:14:26", "kind": "active", "detail": null, "tool": "VS Code", "context": "Client work", "variant": null, "app": "code", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 18, "start": "2026-12-03T09:14:26", "end": "2026-12-03T09:15:38", "kind": "active", "detail": null, "tool": "GitHub", "context": "Client work", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 19, "start": "2026-12-03T09:15:38", "end": "2026-12-03T09:38:46", "kind": "active", "detail": null, "tool": "Claude", "context": "My company", "variant": null, "app": "claude", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 20, "start": "2026-12-03T09:38:46", "end": "2026-12-03T09:43:24", "kind": "active", "detail": null, "tool": "Slack", "context": "Client work", "variant": null, "app": "slack", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 21, "start": "2026-12-03T09:43:24", "end": "2026-12-03T09:47:56", "kind": "active", "detail": null, "tool": "GitHub", "context": "Client work", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 22, "start": "2026-12-03T09:47:56", "end": "2026-12-03T10:01:24", "kind": "active", "detail": null, "tool": "Claude", "context": "My company", "variant": "Landing page review", "app": "claude", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 23, "start": "2026-12-03T10:01:24", "end": "2026-12-03T10:04:08", "kind": "active", "detail": null, "tool": "Terminal", "context": "Client work", "variant": null, "app": "windowsterminal", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 24, "start": "2026-12-03T10:04:08", "end": "2026-12-03T10:19:22", "kind": "active", "detail": null, "tool": "VS Code", "context": "Client work", "variant": null, "app": "code", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 25, "start": "2026-12-03T10:19:22", "end": "2026-12-03T10:36:05", "kind": "active", "detail": null, "tool": "Claude", "context": "My company", "variant": null, "app": "claude", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 26, "start": "2026-12-03T10:36:05", "end": "2026-12-03T10:43:34", "kind": "active", "detail": null, "tool": "VS Code", "context": "Client work", "variant": null, "app": "code", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 27, "start": "2026-12-03T10:43:34", "end": "2026-12-03T11:00:14", "kind": "active", "detail": null, "tool": "Claude", "context": "My company", "variant": "Landing page review", "app": "claude", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 28, "start": "2026-12-03T11:00:14", "end": "2026-12-03T11:04:29", "kind": "idle", "detail": "no_input", "tool": null, "context": null, "variant": null, "app": null, "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 29, "start": "2026-12-03T11:04:29", "end": "2026-12-03T11:12:07", "kind": "active", "detail": null, "tool": "VS Code", "context": "Client work", "variant": null, "app": "code", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 30, "start": "2026-12-03T11:12:07", "end": "2026-12-03T11:17:40", "kind": "active", "detail": null, "tool": "Terminal", "context": "Client work", "variant": null, "app": "windowsterminal", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 31, "start": "2026-12-03T11:17:40", "end": "2026-12-03T11:21:00", "kind": "active", "detail": null, "tool": "Slack", "context": "Client work", "variant": null, "app": "slack", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 32, "start": "2026-12-03T11:21:00", "end": "2026-12-03T11:37:57", "kind": "active", "detail": null, "tool": "VS Code", "context": "Client work", "variant": null, "app": "code", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 33, "start": "2026-12-03T11:37:57", "end": "2026-12-03T11:43:33", "kind": "active", "detail": null, "tool": "GitHub", "context": "Client work", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 34, "start": "2026-12-03T11:43:33", "end": "2026-12-03T11:44:48", "kind": "active", "detail": null, "tool": "Slack", "context": "Client work", "variant": null, "app": "slack", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 35, "start": "2026-12-03T11:44:48", "end": "2026-12-03T11:49:30", "kind": "idle", "detail": "no_input", "tool": null, "context": null, "variant": null, "app": null, "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 36, "start": "2026-12-03T11:49:30", "end": "2026-12-03T11:50:43", "kind": "active", "detail": null, "tool": "Terminal", "context": "Client work", "variant": null, "app": "windowsterminal", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 37, "start": "2026-12-03T11:50:43", "end": "2026-12-03T12:06:17", "kind": "active", "detail": null, "tool": "VS Code", "context": "Client work", "variant": null, "app": "code", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 38, "start": "2026-12-03T12:06:17", "end": "2026-12-03T12:10:00", "kind": "active", "detail": null, "tool": "GitHub", "context": "Client work", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 39, "start": "2026-12-03T12:10:00", "end": "2026-12-03T12:55:00", "kind": "idle", "detail": "locked", "tool": null, "context": null, "variant": null, "app": null, "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 40, "start": "2026-12-03T12:55:00", "end": "2026-12-03T13:01:22", "kind": "active", "detail": null, "tool": "Gmail", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 41, "start": "2026-12-03T13:01:22", "end": "2026-12-03T13:22:07", "kind": "active", "detail": null, "tool": "Google Docs", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 42, "start": "2026-12-03T13:22:07", "end": "2026-12-03T13:26:59", "kind": "active", "detail": null, "tool": "GrokBot", "context": "My company", "variant": "Research", "app": "grokbot", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 43, "start": "2026-12-03T13:26:59", "end": "2026-12-03T13:41:47", "kind": "active", "detail": null, "tool": "ChatGPT", "context": "My company", "variant": "Newsletter draft – December", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 44, "start": "2026-12-03T13:41:47", "end": "2026-12-03T13:45:50", "kind": "active", "detail": null, "tool": "Gmail", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 45, "start": "2026-12-03T13:45:50", "end": "2026-12-03T14:07:46", "kind": "active", "detail": null, "tool": "Google Docs", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 46, "start": "2026-12-03T14:07:46", "end": "2026-12-03T14:28:05", "kind": "active", "detail": null, "tool": "ChatGPT", "context": "My company", "variant": "Competitor overview", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 47, "start": "2026-12-03T14:28:05", "end": "2026-12-03T14:29:55", "kind": "active", "detail": null, "tool": "GrokBot", "context": "My company", "variant": "Research", "app": "grokbot", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 48, "start": "2026-12-03T14:29:55", "end": "2026-12-03T14:32:57", "kind": "active", "detail": null, "tool": "LinkedIn", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 49, "start": "2026-12-03T14:32:57", "end": "2026-12-03T14:36:40", "kind": "active", "detail": null, "tool": "Gmail", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 50, "start": "2026-12-03T14:36:40", "end": "2026-12-03T14:49:32", "kind": "active", "detail": null, "tool": "Google Docs", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 51, "start": "2026-12-03T14:49:32", "end": "2026-12-03T15:00:32", "kind": "active", "detail": null, "tool": "ChatGPT", "context": "My company", "variant": "Newsletter draft – December", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 52, "start": "2026-12-03T15:00:32", "end": "2026-12-03T15:06:13", "kind": "active", "detail": null, "tool": "GrokBot", "context": "My company", "variant": "Marketing", "app": "grokbot", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 53, "start": "2026-12-03T15:06:13", "end": "2026-12-03T15:11:21", "kind": "active", "detail": null, "tool": "Google Docs", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 54, "start": "2026-12-03T15:11:21", "end": "2026-12-03T15:30:00", "kind": "active", "detail": null, "tool": "ChatGPT", "context": "My company", "variant": "Pricing page copy", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 55, "start": "2026-12-03T15:30:00", "end": "2026-12-03T15:45:52", "kind": "active", "detail": null, "tool": "Claude", "context": "My company", "variant": "Landing page review", "app": "claude", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 56, "start": "2026-12-03T15:45:52", "end": "2026-12-03T15:50:55", "kind": "active", "detail": null, "tool": "Slack", "context": "Client work", "variant": null, "app": "slack", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 57, "start": "2026-12-03T15:50:55", "end": "2026-12-03T15:57:10", "kind": "active", "detail": null, "tool": "Other", "context": "Unassigned", "variant": null, "app": "mspaint", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 58, "start": "2026-12-03T15:57:10", "end": "2026-12-03T16:21:15", "kind": "active", "detail": null, "tool": "Excel", "context": "Client work", "variant": null, "app": "excel", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 59, "start": "2026-12-03T16:21:15", "end": "2026-12-03T16:39:55", "kind": "active", "detail": null, "tool": "VS Code", "context": "Client work", "variant": null, "app": "code", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 60, "start": "2026-12-03T16:39:55", "end": "2026-12-03T16:46:42", "kind": "active", "detail": null, "tool": "Excel", "context": "Client work", "variant": null, "app": "excel", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 61, "start": "2026-12-03T16:46:42", "end": "2026-12-03T17:11:02", "kind": "active", "detail": null, "tool": "VS Code", "context": "Client work", "variant": null, "app": "code", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 62, "start": "2026-12-03T17:11:02", "end": "2026-12-03T17:16:54", "kind": "active", "detail": null, "tool": "Excel", "context": "Client work", "variant": null, "app": "excel", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 63, "start": "2026-12-03T17:16:54", "end": "2026-12-03T17:28:59", "kind": "active", "detail": null, "tool": "VS Code", "context": "Client work", "variant": null, "app": "code", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 64, "start": "2026-12-03T17:28:59", "end": "2026-12-03T17:39:03", "kind": "active", "detail": null, "tool": "Claude", "context": "My company", "variant": "SQL query for monthly report", "app": "claude", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 65, "start": "2026-12-03T17:39:03", "end": "2026-12-03T17:44:51", "kind": "idle", "detail": "no_input", "tool": null, "context": null, "variant": null, "app": null, "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 66, "start": "2026-12-03T17:44:51", "end": "2026-12-03T17:45:00", "kind": "active", "detail": null, "tool": "Excel", "context": "Client work", "variant": null, "app": "excel", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 67, "start": "2026-12-03T17:45:00", "end": "2026-12-03T19:20:00", "kind": "idle", "detail": "locked", "tool": null, "context": null, "variant": null, "app": null, "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 68, "start": "2026-12-03T19:20:00", "end": "2026-12-03T19:24:38", "kind": "idle", "detail": "no_input", "tool": null, "context": null, "variant": null, "app": null, "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 69, "start": "2026-12-03T19:24:38", "end": "2026-12-03T19:40:16", "kind": "active", "detail": null, "tool": "ChatGPT", "context": "My company", "variant": "Q1 marketing plan", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 70, "start": "2026-12-03T19:40:16", "end": "2026-12-03T19:56:57", "kind": "active", "detail": null, "tool": "YouTube", "context": "Personal", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 71, "start": "2026-12-03T19:56:57", "end": "2026-12-03T20:01:42", "kind": "active", "detail": null, "tool": "Spotify", "context": "Personal", "variant": null, "app": "spotify", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 72, "start": "2026-12-03T20:01:42", "end": "2026-12-03T20:03:44", "kind": "active", "detail": null, "tool": "Other", "context": "Unassigned", "variant": "news.example.com", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 73, "start": "2026-12-03T20:03:44", "end": "2026-12-03T20:26:45", "kind": "active", "detail": null, "tool": "YouTube", "context": "Personal", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 74, "start": "2026-12-03T20:26:45", "end": "2026-12-03T20:33:18", "kind": "active", "detail": null, "tool": "X", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 75, "start": "2026-12-03T20:33:18", "end": "2026-12-03T20:39:13", "kind": "active", "detail": null, "tool": "ChatGPT", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 76, "start": "2026-12-03T20:39:13", "end": "2026-12-03T20:45:22", "kind": "active", "detail": null, "tool": "X", "context": "My company", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 77, "start": "2026-12-03T20:45:22", "end": "2026-12-03T20:51:58", "kind": "active", "detail": null, "tool": "Other", "context": "Unassigned", "variant": "flights.example.com", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 78, "start": "2026-12-03T20:51:58", "end": "2026-12-03T21:02:40", "kind": "active", "detail": null, "tool": "ChatGPT", "context": "My company", "variant": "Pricing page copy", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 79, "start": "2026-12-03T21:02:40", "end": "2026-12-03T21:07:52", "kind": "active", "detail": null, "tool": "Spotify", "context": "Personal", "variant": null, "app": "spotify", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 80, "start": "2026-12-03T21:07:52", "end": "2026-12-03T21:30:01", "kind": "active", "detail": null, "tool": "ChatGPT", "context": "My company", "variant": "Pricing page copy", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 81, "start": "2026-12-03T21:30:01", "end": "2026-12-03T21:35:54", "kind": "active", "detail": null, "tool": "GrokBot", "context": "My company", "variant": "Marketing", "app": "grokbot", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 82, "start": "2026-12-03T21:35:54", "end": "2026-12-03T21:39:59", "kind": "active", "detail": null, "tool": "Other", "context": "Unassigned", "variant": "recipes.example.org", "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 83, "start": "2026-12-03T21:39:59", "end": "2026-12-03T21:50:00", "kind": "active", "detail": null, "tool": "YouTube", "context": "Personal", "variant": null, "app": "chrome", "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}, {"id": 84, "start": "2026-12-03T21:50:00", "end": "2026-12-03T23:59:59", "kind": "off", "detail": "shutdown", "tool": null, "context": null, "variant": null, "app": null, "corrected": 0, "orig_kind": null, "orig_tool": null, "orig_context": null, "correction_note": null}]};
+const IDLE = "Idle", OTHER = "Other";
+const SEGS = DATA.segments.map(r => ({ ...r, s: new Date(r.start), e: new Date(r.end), ctx: r.context }));
+const STATE = s => s.kind === "idle" ? (s.detail === "locked" ? "Idle – locked" : "Idle – no input")
+  : s.kind === "off" ? (s.detail === "shutdown" ? "PC shut down" : "PC asleep")
+  : s.kind === "untracked" ? (s.detail === "no_samples" ? "Tracker not sampling" : "Tracker not running") : "Active";
+const toolName = s => s.tool + (s.variant ? " / " + s.variant : "");
+const origNote = s => s.corrected ? `✎ originally: ${[s.orig_kind !== s.kind ? s.orig_kind : "", s.orig_tool, s.orig_context].filter(Boolean).join(" · ")}` : "";
+
+// Colour belongs to the entity (order from config.json), not to its position in the chart.
+const toolColor = {}, ctxColor = {};
+DATA.tools.forEach((t, i) => toolColor[t] = i < 8 ? `var(--s${i + 1})` : `var(--x${(i - 8) % 4 + 1})`);   // never reuse a hue; tools past 8 get neutral slate shades
+toolColor[OTHER] = "var(--other)";
+["--s6", "--s7", "--s8", "--s1", "--s2"].forEach((v, i) => { if (DATA.contexts[i]) ctxColor[DATA.contexts[i]] = `var(${v})`; });
+ctxColor[DATA.defaultContext] = "var(--other)";
+// Categories (the level above tools) in the order they first appear in config.json.
+const NO_CAT = "(no category)", catColor = {}, catOf = s => DATA.toolCategory[s.tool] || NO_CAT;
+const CATS = [...new Set(DATA.tools.map(t => DATA.toolCategory[t]).filter(Boolean))];
+CATS.forEach((c, i) => catColor[c] = i < 8 ? `var(--s${i + 1})` : `var(--x${(i - 8) % 4 + 1})`);
+catColor[NO_CAT] = "var(--other)";
+
+const $ = id => document.getElementById(id);
+
+// Cards: each one folds (click its title) and moves (drag the ⠿ handle onto another card).
+// Order and folded state are remembered in this browser.
+const cardsBox = $("cards");
+const saved = (key, value) => value === undefined ? JSON.parse(localStorage.getItem(key) || "null") : localStorage.setItem(key, JSON.stringify(value));
+const elOf = t => t && t.nodeType === 1 ? t : t && t.parentElement;
+(() => {
+  const order = saved("cardsOrder") || [], open = saved("cardsOpen") || {};
+  [...cardsBox.children]
+    .sort((a, b) => { const i = order.indexOf(a.dataset.card), j = order.indexOf(b.dataset.card); return (i < 0) - (j < 0) || i - j; })
+    .forEach(c => {
+      cardsBox.appendChild(c);
+      if (c.dataset.card in open) c.querySelector("details").open = open[c.dataset.card];
+    });
+})();
+cardsBox.addEventListener("toggle", e => {                 // toggle does not bubble, hence the capture
+  const c = e.target.parentElement;
+  if (!c || c.parentElement !== cardsBox) return;
+  const open = saved("cardsOpen") || {};
+  open[c.dataset.card] = e.target.open;
+  saved("cardsOpen", open);
+  if (e.target.open && c.dataset.card === "day") render();   // the chart is drawn to the card's width
+}, true);
+let dragCard = null;
+const cardAt = e => { const el = elOf(e.target); return el && el.closest("#cards > .card"); };
+const clearDrop = () => cardsBox.querySelectorAll(".dropat").forEach(x => x.classList.remove("dropat"));
+cardsBox.addEventListener("click", e => { if (elOf(e.target).closest(".grip")) e.preventDefault(); });   // the handle does not fold the card
+cardsBox.addEventListener("dragstart", e => {
+  const grip = elOf(e.target).closest(".grip");
+  if (!grip) return;
+  dragCard = grip.closest(".card");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", dragCard.dataset.card);
+  e.dataTransfer.setDragImage(dragCard, 20, 20);
+});
+cardsBox.addEventListener("dragover", e => {
+  if (!dragCard) return;
+  const c = cardAt(e);
+  clearDrop();
+  if (c && c !== dragCard) { e.preventDefault(); c.classList.add("dropat"); }
+});
+cardsBox.addEventListener("drop", e => {
+  const c = dragCard && cardAt(e);
+  if (!c || c === dragCard) return;
+  e.preventDefault();
+  const down = dragCard.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING;   // moving down: land after the target
+  cardsBox.insertBefore(dragCard, down ? c.nextSibling : c);
+  saved("cardsOrder", [...cardsBox.children].map(x => x.dataset.card));
+});
+cardsBox.addEventListener("dragend", () => { dragCard = null; clearDrop(); });
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const hms = d => `${hm(d)}:${pad(d.getSeconds())}`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function dur(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 1) return `${Math.round(ms / 1000)} s`;
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)} min`;
+}
+
+function daySegs(day) {
+  const a = new Date(day + "T00:00:00"), b = new Date(a); b.setDate(b.getDate() + 1);
+  return SEGS.filter(x => x.e > a && x.s < b)
+             .map(x => ({ ...x, s: x.s < a ? a : x.s, e: x.e > b ? b : x.e }));
+}
+function sumBy(list, key) {
+  const m = new Map();
+  list.forEach(x => m.set(key(x), (m.get(key(x)) || 0) + (x.e - x.s)));
+  return m;
+}
+function ordered(map, order) {
+  const keys = [...map.keys()];
+  return [...order.filter(k => map.has(k)), ...keys.filter(k => !order.includes(k)).sort((a, b) => map.get(b) - map.get(a))];
+}
+
+function tiles(segs) {
+  const of = k => segs.filter(x => x.kind === k), act = of("active");
+  const sum = l => l.reduce((t, x) => t + (x.e - x.s), 0);
+  const tot = k => of(k).length ? dur(sum(of(k))) : "—";
+  const items = [
+    ["Active time", tot("active")],
+    ["Idle time", tot("idle")],
+    ["PC Off / Sleep", tot("off")],
+    ["Not measured", tot("untracked")],
+    ["First activity", act.length ? hm(act[0].s) : "—"],
+    ["Last activity", act.length ? hm(act[act.length - 1].e) : "—"],
+  ];
+  $("tiles").innerHTML = items.map(([l, v]) => `<div class="tile"><div class="lbl">${l}</div><div class="val">${v}</div></div>`).join("");
+}
+
+function timeline(segs) {
+  if (!segs.length) { $("timeline").innerHTML = `<div class="empty">No data for this day.</div>`; return; }
+  const act = segs.filter(x => x.kind === "active");
+  const tools = ordered(sumBy(act, x => x.tool), [...DATA.tools.filter(t => t !== OTHER)]).filter(t => t !== OTHER);
+  if (act.some(x => x.tool === OTHER)) tools.push(OTHER);
+  const ctxs = ordered(sumBy(act, x => x.ctx), DATA.contexts);
+  const cats = ordered(sumBy(act, catOf), CATS).filter(c => c !== NO_CAT);
+  if (act.some(x => catOf(x) === NO_CAT)) cats.push(NO_CAT);
+  const lanes = [                                          // the switch picks which lanes are drawn above the states
+    ...(colorBy === "category" ? cats.map(c => ({ label: c, color: catColor[c] || "var(--other)", list: act.filter(x => catOf(x) === c), sect: "Category" }))
+      : colorBy === "context" ? ctxs.map(c => ({ label: c, color: ctxColor[c] || "var(--other)", list: act.filter(x => x.ctx === c), sect: "Context" }))
+      : tools.map(t => ({ label: t, color: toolColor[t] || "var(--other)", list: act.filter(x => x.tool === t), sect: "Tool" }))),
+    { label: IDLE, color: "url(#hatch)", list: segs.filter(x => x.kind === "idle"), sect: "State" },
+    { label: "PC Off / Sleep", color: "var(--off)", list: segs.filter(x => x.kind === "off"), sect: "State" },
+    { label: "Not measured", color: "url(#dots)", list: segs.filter(x => x.kind === "untracked"), sect: "State" },
+  ];
+  const core = segs.some(x => x.kind === "active" || x.kind === "idle") ? segs.filter(x => x.kind === "active" || x.kind === "idle") : segs;
+  const t0 = new Date(core[0].s); t0.setMinutes(0, 0, 0);
+  const last = new Date(Math.max(...core.map(x => +x.e))), t1 = new Date(last);
+  if (t1.getMinutes() || t1.getSeconds()) { t1.setHours(t1.getHours() + 1); } t1.setMinutes(0, 0, 0);
+  if (t1 - t0 < 3600000) t1.setTime(t0.getTime() + 3600000);
+  const W = 1040, L = 110, R = 12, LH = 26, BH = 14, TOP = 22, GAP = 22;
+  const x = d => L + (d - t0) / (t1 - t0) * (W - L - R);
+  let y = TOP, out = "", prevSect = "";
+  const rows = [];
+  lanes.forEach(l => {
+    if (l.sect !== prevSect) { if (prevSect) y += GAP; out += `<text class="sect" x="0" y="${y - 6}">${l.sect}</text>`; prevSect = l.sect; }
+    rows.push({ ...l, y }); y += LH;
+  });
+  const H = y + 22;
+  const hours = Math.round((t1 - t0) / 3600000), step = hours > 16 ? 2 : 1;
+  for (let h = 0; h <= hours; h += step) {
+    const d = new Date(t0.getTime() + h * 3600000), gx = x(d);
+    out += `<line x1="${gx}" x2="${gx}" y1="${TOP - 4}" y2="${H - 20}" stroke="var(--grid)"/>`;
+    out += `<text class="tick" x="${gx}" y="${H - 5}" text-anchor="middle">${hm(d)}</text>`;
+  }
+  rows.forEach(r => {
+    out += `<text x="0" y="${r.y + LH / 2 + 4}">${esc(r.label)}</text>`;
+    out += `<line x1="${L}" x2="${W - R}" y1="${r.y + LH - 1}" y2="${r.y + LH - 1}" stroke="var(--grid)" stroke-dasharray="1 4"/>`;
+    r.list.forEach(s => {
+      const xs = Math.max(L, x(s.s)), xe = Math.min(W - R, x(s.e));
+      if (xe <= xs) return;
+      const w = Math.max(1.5, xe - xs);
+      const tip = `${r.label}|${hms(s.s)} – ${hms(s.e)}|${dur(s.e - s.s)}|${[s.kind === "active" ? [toolName(s), s.ctx, s.app].filter(Boolean).join(" · ") : STATE(s), origNote(s), "ID " + s.id].filter(Boolean).join(" · ")}`;
+      out += `<rect class="seg" data-tip="${esc(tip)}" x="${xs.toFixed(1)}" y="${r.y + (LH - BH) / 2}" width="${w.toFixed(1)}" height="${BH}" rx="${Math.min(4, w / 2)}" fill="${r.color}"/>`;
+    });
+  });
+  $("timeline").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="min-width:680px" role="img" aria-label="Activity timeline">
+    <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="var(--idle)" opacity=".45"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--muted)" stroke-width="2"/></pattern>
+      <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="var(--surface)"/><circle cx="2.5" cy="2.5" r="1.1" fill="var(--muted)"/></pattern></defs>${out}</svg>`;
+}
+
+function bars(el, map, order, colors) {
+  const keys = ordered(map, order);
+  if (!keys.length) { $(el).innerHTML = `<div class="empty">No data.</div>`; return; }
+  const max = Math.max(...map.values()), total = [...map.values()].reduce((a, b) => a + b, 0);
+  $(el).innerHTML = `<div class="bars">` + keys.map(k => {
+    const c = colors[k] || "var(--other)", v = map.get(k);
+    return `<div class="name"><span class="sw" style="background:${c}"></span>${esc(k || "—")}</div>
+      <div class="track"><div class="fill" style="width:${(v / max * 100).toFixed(1)}%;background:${c}" title="${esc(k)}: ${dur(v)}"></div></div>
+      <div class="num">${dur(v)} · ${Math.round(v / total * 100)} %</div>`;
+  }).join("") + `</div>`;
+}
+
+function toolColorByConv(list) {       // a conversation wears its tool's colour
+  const m = {};
+  list.forEach(x => { m[x.tool + " / " + (x.variant || "(new or unnamed chat)")] = toolColor[x.tool]; });
+  return m;
+}
+
+function table(el, list, cols) {
+  if (!list.length) { $(el).innerHTML = `<div class="empty">No segments.</div>`; return; }
+  $(el).innerHTML = `<div class="scroll"><table><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr></thead><tbody>` +
+    list.map(s => `<tr>${cols.map(c => `<td class="${c[2] || ""}">${esc(c[1](s))}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>`;
+}
+
+
+// Whole day by hour: one stacked column per hour (0-60 min), small segments merge into totals.
+function hourly(segs) {
+  if (!segs.length) { $("timeline").innerHTML = `<div class="empty">No data for this day.</div>`; return; }
+  const pick = colorBy === "context" ? { key: s => s.ctx, names: [...DATA.contexts, DATA.defaultContext], color: ctxColor }
+    : colorBy === "category" ? { key: catOf, names: [...CATS, NO_CAT], color: catColor }
+    : { key: s => s.tool, names: [...DATA.tools, OTHER], color: toolColor };
+  const stateKey = s => s.kind === "idle" ? IDLE : s.kind === "off" ? "PC Off / Sleep" : "Not measured";
+  const keyOf = s => s.kind === "active" ? pick.key(s) : stateKey(s);
+  const buckets = Array.from({ length: 24 }, () => new Map());
+  const day0 = new Date($("day").value + "T00:00:00");
+  segs.forEach(s => {
+    for (let h = s.s.getHours(); h < 24; h++) {
+      const a = new Date(day0); a.setHours(h);
+      const b = new Date(day0); b.setHours(h + 1);
+      if (a >= s.e) break;
+      const ms = Math.min(s.e, b) - Math.max(s.s, a);
+      if (ms > 0) buckets[h].set(keyOf(s), (buckets[h].get(keyOf(s)) || 0) + ms);
+    }
+  });
+  const present = new Set(buckets.flatMap(m => [...m.keys()]));
+  const named = pick.names;
+  const states = [IDLE, "PC Off / Sleep", "Not measured"];
+  const order = [...named.filter(k => present.has(k)),
+                 ...[...present].filter(k => !named.includes(k) && !states.includes(k)),
+                 ...states.filter(k => present.has(k))];
+  const fill = k => k === IDLE ? "url(#hatch)" : k === "PC Off / Sleep" ? "var(--off)" : k === "Not measured" ? "url(#dots)"
+    : pick.color[k] || "var(--other)";
+  const W = 1040, L = 44, R = 8, TOP = 12, PH = 220, H = TOP + PH + 26;
+  const cw = (W - L - R) / 24, bw = cw - 8;
+  const y = min => TOP + PH - min / 60 * PH;
+  let out = "";
+  [0, 15, 30, 45, 60].forEach(m => {
+    out += `<line x1="${L}" x2="${W - R}" y1="${y(m)}" y2="${y(m)}" stroke="${m ? "var(--grid)" : "var(--axis)"}"/>`;
+    out += `<text class="tick" x="${L - 8}" y="${y(m) + 4}" text-anchor="end">${m} min</text>`;
+  });
+  buckets.forEach((m, h) => {
+    const x0 = L + h * cw + 4;
+    let acc = 0;
+    order.forEach(k => {
+      const ms = m.get(k); if (!ms) return;
+      const min = ms / 60000, top = y(acc + min), hgt = Math.max(1, y(acc) - top);
+      const tip = `${k}|${pad(h)}:00 – ${pad((h + 1) % 24)}:00|${dur(ms)}|`;
+      out += `<rect class="seg" data-tip="${esc(tip)}" x="${x0.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${hgt.toFixed(1)}" fill="${fill(k)}"/>`;
+      acc += min;
+    });
+    out += `<text class="tick" x="${(x0 + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${pad(h)}</text>`;
+  });
+  const legend = order.map(k => `<span class="lg"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="3" fill="${fill(k)}"/></svg>${esc(k)}</span>`).join("");
+  $("timeline").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="min-width:680px" role="img" aria-label="Activity by hour">
+    <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="var(--idle)" opacity=".45"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--muted)" stroke-width="2"/></pattern>
+      <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="var(--surface)"/><circle cx="2.5" cy="2.5" r="1.1" fill="var(--muted)"/></pattern></defs>${out}</svg>
+    <div class="legend">${legend}</div>`;
+}
+
+let view = "timeline", colorBy = "tool";
+try { view = localStorage.getItem("at-view") || view; colorBy = localStorage.getItem("at-color") || colorBy; } catch (e) {}
+function syncSwitches() {
+  document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
+  document.querySelectorAll("[data-color]").forEach(b => b.setAttribute("aria-pressed", b.dataset.color === colorBy));
+  $("chartNote").textContent = view === "hour"
+    ? "Each column is one hour of the day; its height is the minutes spent (max 60). Hover a block for the exact total."
+    : "Hover a segment to see its exact from–to time. Every second belongs to exactly one state: active, idle, PC off/asleep, or not measured (tracker was not running). The segment ID is used for manual corrections (fix.bat).";
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-view],[data-color]");
+  if (!b) return;
+  if (b.dataset.view) view = b.dataset.view; else colorBy = b.dataset.color;
+  try { localStorage.setItem("at-view", view); localStorage.setItem("at-color", colorBy); } catch (err) {}
+  render();
+});
+
+const days = [...new Set(SEGS.flatMap(x => [ymd(x.s), ymd(x.e)]))].sort();
+function render() {
+  const day = $("day").value, segs = daySegs(day), act = segs.filter(x => x.kind === "active");
+  tiles(segs); syncSwitches(); (view === "hour" ? hourly : timeline)(segs);
+  $("groupCard").hidden = !Object.keys(DATA.toolCategory).length;
+  bars("byGroup", sumBy(act, catOf), [], catColor);          // largest share first
+  bars("byTool", sumBy(act, x => x.tool), [], toolColor);
+  bars("byContext", sumBy(act, x => x.ctx), [], ctxColor);
+  bars("byVariant", sumBy(act.filter(x => x.tool === "GrokBot"), x => x.variant || (DATA.browsers.includes(x.app) ? "Grok in the browser" : "not identified")), [], {});
+  const conv = act.filter(x => (DATA.titleTools || []).includes(x.tool));
+  $("convCard").hidden = !(DATA.titleTools || []).length;
+  bars("byConv", sumBy(conv, x => x.tool + " / " + (x.variant || "(new or unnamed chat)")), [], toolColorByConv(conv));
+  bars("byApp", sumBy(act.filter(x => x.tool === OTHER), x => x.app || "—"), [], {});
+  const base = [["From", s => hms(s.s), "t"], ["To", s => hms(s.e), "t"], ["Duration", s => dur(s.e - s.s), "t"]];
+  table("idleTable", segs.filter(x => x.kind !== "active"), [...base, ["State", STATE]]);
+  const min = $("hideShort").checked ? 60000 : 0;
+  table("allTable", segs.filter(x => x.e - x.s >= min), [...base,
+    ["State / tool", s => s.kind === "active" ? toolName(s) : STATE(s)], ["Context", s => s.ctx], ["Application", s => s.app],
+    ["Correction", s => origNote(s) + (s.correction_note ? ` (${s.correction_note})` : "")], ["ID", s => s.id, "t"]]);
+  const i = days.indexOf(day);
+  $("prev").disabled = !days.some(d => d < day); $("next").disabled = !days.some(d => d > day);
+}
+function shift(dir) {
+  const day = $("day").value;
+  const c = dir < 0 ? days.filter(d => d < day).pop() : days.find(d => d > day);
+  if (c) { $("day").value = c; render(); }
+}
+$("day").value = days.includes(ymd(new Date())) || !days.length ? ymd(new Date()) : days[days.length - 1];
+$("day").onchange = render; $("hideShort").onchange = render;
+$("prev").onclick = () => shift(-1); $("next").onclick = () => shift(1);
+$("today").onclick = () => { $("day").value = ymd(new Date()); render(); };
+$("hideShort").onclick = e => e.stopPropagation();
+$("foot").textContent = `Generated ${DATA.generated.replace("T", " ")} · ` + (DATA.api ? "reload the page for fresh data" : "run report again for fresh data");
+
+const tip = $("tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest && e.target.closest("[data-tip]");
+  if (!t) { tip.style.display = "none"; return; }
+  const [a, b, c, d] = t.dataset.tip.split("|");
+  tip.innerHTML = `<b>${esc(a)}</b>${esc(b)}<br><span>${esc(c)}${d ? " · " + esc(d) : ""}</span>`;
+  tip.style.display = "block";
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - r.width - 8) + "px";
+  tip.style.top = (e.clientY + 16 + r.height > innerHeight ? e.clientY - r.height - 10 : e.clientY + 16) + "px";
+});
+render();
+
+// Discovery mode: websites seen in the browser that no rule covers yet, with a form to assign them.
+const NEW_CTX = "__new__";
+function discovery() {
+  const live = !!DATA.api;
+  const inCtx = d => DATA.ctxRules.some(c => c.domain.some(k => d === k || d.endsWith("." + k)));   // already assigned to a context
+  const sites = sumBy(SEGS.filter(x => x.kind === "active" && x.tool === OTHER && x.variant && !inCtx(x.variant)), x => x.variant);
+  const list = [...sites.entries()].sort((a, b) => b[1] - a[1]);
+  $("discState").textContent = DATA.discovery ? "on – names of unclassified websites are being stored" : "off";
+  $("discToggle").hidden = $("discForget").hidden = !live;
+  $("discToggle").textContent = DATA.discovery ? "Turn off" : "Turn on";
+  $("discNote").textContent = live
+    ? "A website is assigned automatically when you pick a tool for it and leave its row. To assign several at once, tick them and type the tool into the field above the table (saved when you leave it or press Enter). Assigning adds the website to config.json and re-labels its already recorded time (the original stays in the corrections log). Pick an existing tool (the website takes its category and context) or type a new tool name; a new tool starts in “" + DATA.defaultContext + "” – set its category and context in “Categories and rules”. You can shorten the website name, e.g. docs.google.com → google.com, to cover the whole site. Totals are over the last 60 days."
+    : "This is a static copy. To assign websites, open the report from the tray icon (Open report).";
+  if (!list.length) { $("discBody").innerHTML = `<div class="empty">${DATA.discovery ? "No unclassified websites recorded yet." : "Discovery mode is off."}</div>`; return; }
+  $("discBody").innerHTML = `<datalist id="toolList">${DATA.tools.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
+    ${live ? `<div class="bulk"><span id="dCount">0 selected</span>
+      <input id="dBulk" list="toolList" placeholder="tick websites, then type one tool for all of them" aria-label="Tool for the selected websites" disabled></div>` : ""}
+    <div class="scroll"><table><thead><tr>${live ? `<th><input type="checkbox" id="dAll" aria-label="Select all websites"></th>` : ""}<th>Website</th><th>Time</th>${live ? "<th>Tool</th>" : ""}</tr></thead><tbody>` +
+    list.map(([d, ms]) => `<tr>${live ? `<td><input type="checkbox" class="dSel" aria-label="Select ${esc(d)}"></td>` : ""}<td>${live ? `<input class="dDom" value="${esc(d)}" aria-label="Website">` : esc(d)}</td><td class="t">${dur(ms)}</td>` +
+      (live ? `<td><input class="dTool" list="toolList" placeholder="pick or type a new one" aria-label="Tool for ${esc(d)}"></td>` : "") + `</tr>`).join("") + `</tbody></table></div>`;
+}
+async function api(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Token": DATA.api }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "request failed");
+  return j;
+}
+function newContext(sel) {                               // "+ New context…" asks for a name
+  const name = (prompt("Name of the new context:") || "").trim().slice(0, 40);
+  const have = [...sel.options].find(o => o.value !== NEW_CTX && o.value.toLowerCase() === name.toLowerCase());
+  if (!name) { sel.value = sel.dataset.prev || DATA.defaultContext; return; }
+  if (have) { sel.value = have.value; return; }
+  document.querySelectorAll("select.dCtx").forEach(s => s.insertBefore(new Option(name, name), s.lastElementChild));
+  sel.value = name;
+}
+const isNewContext = c => ![...DATA.contexts, DATA.defaultContext].includes(c);
+function followCategory(input) {                          // a known tool brings its own category and context; the choice is locked
+  const tr = input.closest("tr"), sel = tr.querySelector(".dCtx"), cat = tr.querySelector(".iCat");
+  const typed = input.value.trim(), known = DATA.tools.find(t => t.toLowerCase() === typed.toLowerCase());
+  if (!sel) return;                                      // the discovery table has no context column
+  sel.disabled = !!known;
+  if (known) sel.value = DATA.toolContext[known] || DATA.defaultContext;
+  if (cat) {
+    cat.disabled = !typed || !!known;                     // only a new tool gets its category here
+    if (cat.disabled) cat.value = known ? (DATA.toolCategory[known] || "") : "";
+  }
+}
+document.addEventListener("change", e => {
+  if (e.target.matches("select.dCtx") && e.target.value === NEW_CTX) newContext(e.target);
+});
+document.addEventListener("input", e => {
+  if (e.target.matches(".dTool")) followCategory(e.target);
+});
+$("discover").addEventListener("click", async e => {
+  try {
+    if (e.target.id === "discToggle") {
+      await api("/discovery", { on: !DATA.discovery });
+      location.reload();
+    } else if (e.target.id === "discForget") {
+      if (!confirm("Erase the stored names of all unclassified websites? Their time stays, only the names are removed. This cannot be undone.")) return;
+      await api("/forget", {});
+      location.reload();
+    }
+  } catch (err) { e.target.disabled = false; alert("Could not save: " + err.message); }
+});
+discovery();
+// Several websites at once: tick their rows and type one tool into the field above the table.
+function bulkCount() {
+  const n = document.querySelectorAll("#discover .dSel:checked").length, all = document.querySelectorAll("#discover .dSel").length;
+  $("dCount").textContent = n + " selected";
+  $("dBulk").disabled = !n;
+  $("dAll").checked = n > 0 && n === all;
+  $("dAll").indeterminate = n > 0 && n < all;
+}
+async function bulkAssign() {
+  const tool = $("dBulk").value.trim(), rows = [...document.querySelectorAll("#discover .dSel:checked")].map(c => c.closest("tr"));
+  if (discBusy || !tool || !rows.length) return;
+  discBusy = true;
+  let done = 0;
+  try {
+    for (const tr of rows) {
+      $("discState").textContent = `Saving ${done + 1} / ${rows.length}…`;
+      await api("/assign", { domain: tr.querySelector(".dDom").value, tool, context: "" });
+      done++;
+    }
+  } catch (err) { alert(`Saved ${done} of ${rows.length} websites. The next one could not be saved: ${err.message}`); }
+  sessionStorage.setItem("catsBack", JSON.stringify({ y: scrollY, key: "", cls: "" }));
+  location.reload();
+}
+$("discover").addEventListener("change", e => {
+  if (e.target.id === "dAll") document.querySelectorAll("#discover .dSel").forEach(c => { c.checked = e.target.checked; });
+  if (e.target.id === "dAll" || e.target.classList.contains("dSel")) bulkCount();
+  if (e.target.id === "dBulk") bulkAssign();
+});
+$("discover").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "dBulk") e.target.blur(); });
+
+// Autosave: a website is assigned when its row is left with a tool picked.
+let discBusy = false;
+async function assignRow(tr) {
+  if (discBusy || !tr.isConnected || tr.contains(document.activeElement)) return;
+  const body = { domain: tr.querySelector(".dDom").value, tool: tr.querySelector(".dTool").value.trim(), context: "" };
+  if (!body.tool) return;                                // nothing picked yet
+  discBusy = true;
+  $("discState").textContent = "Saving…";
+  try {
+    await api("/assign", body);
+    sessionStorage.setItem("catsBack", JSON.stringify({ y: scrollY, key: "", cls: "" }));
+    location.reload();
+  } catch (err) {
+    discBusy = false;
+    alert("Could not save: " + err.message);
+    discovery();
+  }
+}
+$("discover").addEventListener("focusout", e => {
+  const tr = e.target.closest("tbody tr");
+  if (tr && !tr.contains(e.relatedTarget)) setTimeout(() => assignRow(tr), 50);
+});
+
+// Categories and rules: everything from config.json in two tables that can be edited in the live report.
+// Category (e.g. Communication) -> Tool (e.g. Gmail) -> Context (e.g. My company).
+function categories() {
+  const live = !!DATA.api, ctxOf = t => DATA.toolContext[t] || DATA.defaultContext, catOf = t => DATA.toolCategory[t] || "";
+  const ctxSel = (cur, label, off) => live
+    ? `<select class="dCtx" aria-label="${esc(label)}"${off ? " disabled" : ""}>${[...DATA.contexts, DATA.defaultContext].map(c => `<option${c === cur ? " selected" : ""}>${esc(c)}</option>`).join("")}<option value="__new__">+ New context…</option></select>`
+    : esc(cur);
+  const catIn = (cur, label, off) => live
+    ? `<input class="iCat" list="groupList" value="${esc(cur)}" placeholder="none" aria-label="${esc(label)}"${off ? " disabled" : ""}>`
+    : esc(cur || "–");
+  const items = [];
+  const collect = (list, tool, ctx) => ["process", "domain"].forEach(k => (list[k] || []).forEach(n => items.push({ kind: k, name: n, tool, ctx })));
+  DATA.rules.forEach(r => collect(r, r.tool, ctxOf(r.tool)));
+  DATA.ctxRules.forEach(c => collect(c, "", c.context));
+  const known = new Set(items.filter(i => i.kind === "process").map(i => i.name));
+  const loose = sumBy(SEGS.filter(x => x.kind === "active" && x.tool === OTHER && x.app && x.app !== "-"
+    && !DATA.browsers.includes(x.app) && !known.has(x.app)), x => x.app);
+  [...loose.entries()].sort((a, b) => b[1] - a[1]).forEach(([n, ms]) => items.push({ kind: "process", name: n, tool: "", ctx: DATA.defaultContext, ms }));
+  const groups = [...new Set(Object.values(DATA.toolCategory))].sort();
+  $("catBody").innerHTML = `<datalist id="catList">${DATA.tools.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
+    <datalist id="groupList">${groups.map(g => `<option value="${esc(g)}">`).join("")}</datalist>
+    <h2>Tools</h2>
+    <div class="scroll"><table><thead><tr><th>Category</th><th>Tool</th><th>Context</th></tr></thead><tbody>` +
+    DATA.rules.map(r => `<tr data-tool="${esc(r.tool)}"><td>${catIn(catOf(r.tool), "Category of " + r.tool)}</td>
+      <td>${live ? `<input class="cName" value="${esc(r.tool)}" aria-label="Name of tool ${esc(r.tool)}">` : esc(r.tool)}</td>
+      <td>${ctxSel(ctxOf(r.tool), "Context of " + r.tool)}</td></tr>`).join("") +
+    `</tbody></table></div>
+    <h2 style="margin-top:20px">Programs and websites</h2>
+    <div class="scroll"><table><thead><tr><th>Program or website</th><th>Type</th><th>Category</th><th>Tool (optional)</th><th>Context</th></tr></thead><tbody>` +
+    items.map(i => `<tr data-kind="${i.kind}" data-name="${esc(i.name)}"><td>${esc(i.name)}${i.ms ? ` <span class="note">· not assigned, ${dur(i.ms)}</span>` : ""}</td>
+      <td>${i.kind === "process" ? "Program" : "Website"}</td>
+      <td>${catIn(catOf(i.tool), "Category for " + i.name, true)}</td>
+      <td>${live ? `<input class="dTool" list="catList" value="${esc(i.tool)}" placeholder="none" aria-label="Tool for ${esc(i.name)}">` : esc(i.tool || "–")}</td>
+      <td>${ctxSel(i.ctx, "Context for " + i.name, !!i.tool)}</td></tr>`).join("") +
+    `</tbody></table></div>`;
+  if (live) document.querySelectorAll("#cats tbody tr").forEach(tr => { tr.dataset.orig = rowState(tr); });
+  document.querySelectorAll("#cats table").forEach((t, i) => {
+    t.querySelectorAll("th").forEach((th, c) => { th.tabIndex = 0; th.draggable = true; th.dataset.col = c; th.title = "Click to sort, drag to move the column"; });
+    const order = colOrders()[i];                          // saved column order: original column numbers, left to right
+    if (order && order.length === t.rows[0].cells.length)
+      [...t.rows].forEach(tr => { const cells = [...tr.cells]; order.forEach(c => tr.appendChild(cells[c])); });
+    sortTable(t, i);
+  });
+  $("catNote").textContent = live
+    ? "Click a column name to sort by it; drag it onto another column to move it. Changes are saved automatically when you leave a field (the page then refreshes). Category → Tool → Context, e.g. Communication → Gmail → My company. Tools: rename a tool, give it a category (type a new name or pick one; empty = none) or move it, with everything in it, to another context. Programs and websites: the tool is optional – an existing tool brings its own category and context (change those in the Tools table); a new tool name creates the tool with the category and context you pick (saved when you leave the row); with no tool, pick the context directly (“" + DATA.defaultContext + "” = not assigned). Saving rewrites config.json; renames and moves also re-label the already recorded time (the original stays in the corrections log). Unassigned websites are in the card above."
+    : "This is a static copy. To change the rules, open the report from the tray icon (Open report).";
+}
+// Sorting: click a column name to sort by it, click again to reverse. The choice survives a reload.
+const sortPrefs = () => JSON.parse(sessionStorage.getItem("catsSort") || "{}");
+function sortTable(table, index) {
+  const pref = sortPrefs()[index];
+  let at = -1;                                             // where the sorted column sits now (columns can be moved)
+  table.querySelectorAll("th").forEach(th => {
+    const on = pref && pref.col === +th.dataset.col;
+    if (on) at = th.cellIndex;
+    th.setAttribute("aria-sort", on ? (pref.dir > 0 ? "ascending" : "descending") : "none");
+    th.dataset.arrow = on ? (pref.dir > 0 ? " ▲" : " ▼") : "";
+  });
+  if (at < 0) return;
+  const val = tr => {
+    const td = tr.children[at], f = td.querySelector("input, select");
+    return (f ? f.value : td.textContent).trim().toLowerCase();
+  };
+  const body = table.tBodies[0];
+  [...body.rows].map((tr, i) => ({ tr, i, v: val(tr) }))
+    .sort((a, b) => (!a.v - !b.v) || pref.dir * a.v.localeCompare(b.v, undefined, { numeric: true }) || a.i - b.i)   // empty last
+    .forEach(x => body.appendChild(x.tr));
+}
+function sortBy(th) {
+  const table = th.closest("table"), index = [...document.querySelectorAll("#cats table")].indexOf(table);
+  const prefs = sortPrefs(), col = +th.dataset.col, cur = prefs[index];
+  prefs[index] = { col, dir: cur && cur.col === col ? -cur.dir : 1 };
+  sessionStorage.setItem("catsSort", JSON.stringify(prefs));
+  sortTable(table, index);
+}
+$("cats").addEventListener("click", e => { const th = e.target.closest("th"); if (th) sortBy(th); });
+
+// Moving columns: drag a column name onto another one. The order is remembered in this browser.
+const colOrders = () => JSON.parse(localStorage.getItem("catsCols") || "{}");
+let dragTh = null;
+const dropTh = e => { const th = e.target.closest && e.target.closest("th"); return th && dragTh && th !== dragTh && th.closest("table") === dragTh.closest("table") ? th : null; };
+$("cats").addEventListener("dragstart", e => {
+  dragTh = e.target.closest && e.target.closest("th");
+  if (dragTh) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragTh.textContent); }
+});
+$("cats").addEventListener("dragover", e => {
+  const th = dropTh(e);
+  document.querySelectorAll("#cats th.over").forEach(x => x !== th && x.classList.remove("over"));
+  if (th) { e.preventDefault(); th.classList.add("over"); }
+});
+$("cats").addEventListener("dragend", () => { dragTh = null; document.querySelectorAll("#cats th.over").forEach(x => x.classList.remove("over")); });
+$("cats").addEventListener("drop", e => {
+  const th = dropTh(e);
+  if (!th) return;
+  e.preventDefault();
+  const table = th.closest("table"), index = [...document.querySelectorAll("#cats table")].indexOf(table);
+  const order = [...table.rows[0].cells].map(c => +c.dataset.col), from = dragTh.cellIndex, to = th.cellIndex;
+  order.splice(to, 0, order.splice(from, 1)[0]);           // the dragged column takes the place of the one it was dropped on
+  const all = colOrders();
+  all[index] = order;
+  localStorage.setItem("catsCols", JSON.stringify(all));
+  dragTh = null;
+  categories();
+});
+$("cats").addEventListener("keydown", e => {
+  if (e.target.tagName === "TH" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); sortBy(e.target); }
+});
+
+// Autosave: a row is saved as soon as a field in it changes and is left; then the page reloads
+// (charts and tables follow the new rules) and returns to the same place.
+const rowState = tr => JSON.stringify([tr.querySelector(".iCat").value.trim(),
+  tr.querySelector(".cName, .dTool").value.trim(), tr.querySelector(".dCtx").value]);
+const rowKey = tr => "tool" in tr.dataset ? "t:" + tr.dataset.tool : tr.dataset.kind + ":" + tr.dataset.name;
+let catBusy = false;
+async function saveRow(tr) {
+  if (catBusy || !tr.isConnected || !tr.dataset.orig || rowState(tr) === tr.dataset.orig) return;
+  const context = tr.querySelector(".dCtx").value, category = tr.querySelector(".iCat").value;
+  if (context === NEW_CTX) return;
+  catBusy = true;
+  $("catState").textContent = "Saving…";
+  try {
+    const common = { category, context, new_context: isNewContext(context) };
+    if ("tool" in tr.dataset) await api("/tool", { tool: tr.dataset.tool, name: tr.querySelector(".cName").value, ...common });
+    else await api("/item", { kind: tr.dataset.kind, name: tr.dataset.name, tool: tr.querySelector(".dTool").value, ...common });
+    const el = document.activeElement, at = el && el.closest && el.closest("#cats tbody tr");
+    sessionStorage.setItem("catsBack", JSON.stringify({ y: scrollY, key: at ? rowKey(at) : "", cls: at ? el.className : "" }));
+    location.reload();
+  } catch (err) {
+    catBusy = false;
+    $("catState").textContent = "";
+    alert("Could not save: " + err.message);
+    categories();                                          // back to the saved values
+  }
+}
+$("cats").addEventListener("change", e => {
+  const tr = e.target.closest("tbody tr");
+  if (!tr) return;
+  setTimeout(() => {                                       // after the “+ New context…” prompt
+    const t = tr.querySelector(".dTool"), typed = t ? t.value.trim().toLowerCase() : "";
+    const newTool = typed && !DATA.tools.some(x => x.toLowerCase() === typed);
+    if (newTool && tr.contains(document.activeElement)) return;   // a new tool: wait until its category and context are picked
+    saveRow(tr);
+  });
+});
+$("cats").addEventListener("focusout", e => {
+  const tr = e.target.closest("tbody tr");
+  if (tr && !tr.contains(e.relatedTarget)) setTimeout(() => saveRow(tr), 50);
+});
+document.addEventListener("focusin", e => {               // remembered so that a cancelled “+ New context…” changes nothing
+  if (e.target.matches && e.target.matches("select.dCtx")) e.target.dataset.prev = e.target.value;
+});
+categories();
+(() => {                                                   // after an autosave: same place, same field
+  const back = JSON.parse(sessionStorage.getItem("catsBack") || "null");
+  if (!back) return;
+  sessionStorage.removeItem("catsBack");
+  scrollTo(0, back.y);
+  $("catState").textContent = "✓ Saved";
+  setTimeout(() => { $("catState").textContent = ""; }, 4000);
+  const tr = [...document.querySelectorAll("#cats tbody tr")].find(r => rowKey(r) === back.key);
+  const el = tr && back.cls && tr.querySelector("." + back.cls.split(" ")[0]);
+  if (el && !el.disabled) el.focus({ preventScroll: true });
+})();
+</script>
+</body>
+</html>

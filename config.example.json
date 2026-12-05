@@ -1,0 +1,277 @@
+{
+  "rules_version": "example-1",
+  "poll_seconds": 5,
+  "idle_minutes": 5,
+  "log_app_name": true,
+  "tray_icon": true,
+  "report_port": 47821,
+  "discover_domains": true,
+  "summary_export_minutes": 0,
+  "default_context": "Unassigned",
+  "browsers": [
+    "chrome",
+    "msedge",
+    "firefox",
+    "brave",
+    "opera",
+    "vivaldi",
+    "arc"
+  ],
+  "browser_address_class": "OmniboxViewViews",
+  "never_idle_processes": [
+    "ms-teams",
+    "teams",
+    "zoom"
+  ],
+  "tools": [
+    {
+      "tool": "ChatGPT",
+      "process": [
+        "chatgpt"
+      ],
+      "title": [
+        "chatgpt"
+      ],
+      "domain": [
+        "chatgpt.com",
+        "chat.openai.com"
+      ],
+      "category": "AI"
+    },
+    {
+      "tool": "Claude",
+      "process": [
+        "claude"
+      ],
+      "title": [
+        "claude"
+      ],
+      "domain": [
+        "claude.ai"
+      ],
+      "category": "AI"
+    },
+    {
+      "tool": "GrokBot",
+      "process": [
+        "grok bot",
+        "grokbot"
+      ],
+      "title": [
+        "grok bot",
+        "grokbot"
+      ],
+      "domain": [
+        "grok.com"
+      ],
+      "variant_from_ui": "sand-conversation-heading",
+      "variant_other": "Other bot",
+      "variants": [
+        {
+          "variant": "Research",
+          "title": [
+            "research"
+          ]
+        }
+      ],
+      "category": "AI"
+    },
+    {
+      "tool": "Gmail",
+      "process": [],
+      "title": [],
+      "domain": [
+        "mail.google.com"
+      ],
+      "category": "Communication"
+    },
+    {
+      "tool": "Outlook",
+      "process": [],
+      "title": [],
+      "domain": [
+        "outlook.live.com",
+        "outlook.cloud.microsoft"
+      ],
+      "category": "Communication"
+    },
+    {
+      "tool": "Slack",
+      "process": [
+        "slack"
+      ],
+      "title": [],
+      "domain": [
+        "app.slack.com"
+      ],
+      "category": "Communication"
+    },
+    {
+      "tool": "LinkedIn",
+      "process": [],
+      "title": [],
+      "domain": [
+        "linkedin.com"
+      ],
+      "category": "Social Media"
+    },
+    {
+      "tool": "X",
+      "process": [],
+      "title": [],
+      "domain": [
+        "x.com",
+        "twitter.com"
+      ],
+      "category": "Social Media"
+    },
+    {
+      "tool": "YouTube",
+      "process": [],
+      "title": [],
+      "domain": [
+        "youtube.com"
+      ],
+      "category": "Social Media"
+    },
+    {
+      "tool": "Instagram",
+      "process": [],
+      "title": [],
+      "domain": [
+        "instagram.com"
+      ],
+      "category": "Social Media"
+    },
+    {
+      "tool": "GitHub",
+      "process": [],
+      "title": [],
+      "domain": [
+        "github.com"
+      ],
+      "category": "Development"
+    },
+    {
+      "tool": "VS Code",
+      "process": [
+        "code"
+      ],
+      "title": [],
+      "category": "Development"
+    },
+    {
+      "tool": "Terminal",
+      "process": [
+        "windowsterminal",
+        "powershell"
+      ],
+      "title": [],
+      "category": "Development"
+    },
+    {
+      "tool": "Google Docs",
+      "process": [],
+      "title": [],
+      "domain": [
+        "docs.google.com"
+      ],
+      "category": "Documents"
+    },
+    {
+      "tool": "Google Drive",
+      "process": [],
+      "title": [],
+      "domain": [
+        "drive.google.com"
+      ],
+      "category": "Documents"
+    },
+    {
+      "tool": "Excel",
+      "process": [
+        "excel"
+      ],
+      "title": [],
+      "category": "Documents"
+    },
+    {
+      "tool": "Word",
+      "process": [
+        "winword"
+      ],
+      "title": [],
+      "category": "Documents"
+    },
+    {
+      "tool": "Timeprint",
+      "process": [],
+      "title": [],
+      "domain": [
+        "127.0.0.1"
+      ]
+    },
+    {
+      "tool": "Spotify",
+      "process": [
+        "spotify"
+      ],
+      "title": []
+    },
+    {
+      "tool": "Local OS",
+      "process": [
+        "explorer",
+        "searchhost",
+        "startmenuexperiencehost",
+        "shellexperiencehost",
+        "applicationframehost",
+        "snippingtool"
+      ],
+      "title": []
+    }
+  ],
+  "contexts": [
+    {
+      "context": "Work",
+      "title": [],
+      "process": [],
+      "tool": [
+        "ChatGPT",
+        "Claude",
+        "GrokBot",
+        "Gmail",
+        "Outlook",
+        "Slack",
+        "LinkedIn",
+        "GitHub",
+        "VS Code",
+        "Terminal",
+        "Google Docs",
+        "Google Drive",
+        "Excel",
+        "Word",
+        "Timeprint"
+      ]
+    },
+    {
+      "context": "Personal",
+      "title": [],
+      "process": [],
+      "tool": [
+        "X",
+        "YouTube",
+        "Instagram",
+        "Spotify"
+      ]
+    },
+    {
+      "context": "Local OS",
+      "title": [],
+      "process": [],
+      "tool": [
+        "Local OS"
+      ]
+    }
+  ]
+}
