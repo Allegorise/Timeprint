@@ -172,3 +172,7 @@ and are split at midnight. `check.bat` verifies this.
   `segments` are never overwritten; the `segments_effective` view and the export return both
   (`orig_*`).
 - Times are in local computer time; the export also adds UTC.
+
+## License
+
+MIT, see `LICENSE`.
