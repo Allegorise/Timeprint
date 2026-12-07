@@ -51,6 +51,9 @@ def build(days=92, api_token=None):
         "browsers": cfg.get("browsers", []),
         "toolCategory": {r["tool"]: r["category"] for r in cfg.get("tools", []) if r.get("category")},
         "discovery": bool(cfg.get("discover_domains")),
+        "aiTools": [r["tool"] for r in cfg.get("tools", []) if tracker.is_ai_tool(cfg, r)],
+        "aiCategories": sorted({c for c in [r.get("category") for r in cfg.get("tools", [])]
+                                + [r.get("category") for r in cfg.get("names", [])] if tracker.is_ai_category(cfg, c)}),
         "titleTools": [r["tool"] for r in cfg.get("tools", [])
                        if r.get("record_names") is not False
                        and (r.get("variant_from_title") or r.get("variant_from_ui_title") or r.get("record_names"))],

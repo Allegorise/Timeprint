@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import threading
+import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -30,7 +31,14 @@ def _save(cfg):
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(cfg, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    os.replace(tmp, tracker.CONFIG_PATH)          # atomic; the tracker reloads it on its next sample
+    for attempt in range(20):                     # atomic; the tracker reloads it on its next sample
+        try:
+            os.replace(tmp, tracker.CONFIG_PATH)
+            return
+        except PermissionError:                   # Windows: a virus scanner or indexer holds the file for a moment
+            if attempt == 19:
+                raise
+            time.sleep(.05)
 
 
 def _bad_name(name):
@@ -196,6 +204,17 @@ def set_record_names(tool, on):
         _save(cfg)
 
 
+def set_ai_tool(tool, on):
+    """The tick 'AI tool': time in this tool counts as work with AI in the report."""
+    with _config_lock:
+        cfg = _load()
+        rule = next((r for r in cfg["tools"] if r["tool"].lower() == tool.strip().lower()), None)
+        if rule is None:
+            raise ValueError("unknown tool")
+        rule["ai"] = bool(on)
+        _save(cfg)
+
+
 def save_name_rule(tool, name, match="exact", category="", context="", db_path=None, new_context=False):
     """Maps a window / chat name of `tool` to its own category and/or context. `match` 'exact' =
     the whole name, 'contains' = every name containing the text. Both empty = the rule is removed.
@@ -327,6 +346,10 @@ class _Handler(BaseHTTPRequestHandler):
             elif self.path == "/record":
                 set_record_names(str(body.get("tool", "")), bool(body.get("on")))
                 self.log(f"web ui: window / tab names of '{body.get('tool')}' {'on' if body.get('on') else 'off'}")
+                out = {"ok": True}
+            elif self.path == "/ai":
+                set_ai_tool(str(body.get("tool", "")), bool(body.get("on")))
+                self.log(f"web ui: '{body.get('tool')}' {'is' if body.get('on') else 'is not'} an AI tool")
                 out = {"ok": True}
             elif self.path == "/name":
                 n = save_name_rule(str(body.get("tool", "")), str(body.get("name", "")), str(body.get("match", "exact")),

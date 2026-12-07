@@ -445,6 +445,7 @@ class TrackerTests(unittest.TestCase):
                 for t in ("excel", "GitHub"):
                     webui.set_record_names(t, True)
                 webui.set_record_names("GrokBot", False)
+                webui.set_ai_tool("Excel", True)
                 with self.assertRaises(ValueError):
                     webui.set_record_names("Nothing", True)
                 s.cfg.cfg = json.load(open(cfg_path, encoding="utf-8"))
@@ -481,6 +482,10 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual([(r["tool"], r["name"]) for r in after["names"]], [("Sheets", "Invoice 12 for"), ("Sheets", "invoice")])
         self.assertEqual(tracker.category_of(cfg, "Excel", "My BUDGET"), "Finance")
         self.assertEqual(tracker.category_of(cfg, "Excel", "notes"), "Office")
+        ai = lambda **r: tracker.is_ai_tool(cfg, dict(tool="T", **r))
+        self.assertEqual([ai(category="AI - generic"), ai(category="Air travel"), ai(category="AI", ai=False), ai(ai=True)],
+                         [True, False, False, True])
+        self.assertTrue(next(r for r in cfg["tools"] if r["tool"] == "Excel")["ai"])
         dump = "\n".join(s.db.iterdump()).lower()
         for secret in ("secret-repo", "someone@example.com", "github pricing"):
             self.assertNotIn(secret, dump)

@@ -17,6 +17,14 @@ you as a page with charts. It is built for you alone: no team, no boss, no accou
   and nobody else can reach it.
 - **Three sections**: *Day* (one day in detail), *Trends* (a week, a month or everything:
   active time per day and the hours you are usually active) and *Rules*.
+- **Click to highlight**: click a row in any card, a name in a chart legend or a lane of the
+  timeline, and that part stays in colour in every chart while the rest turns grey (as in BI
+  tools); the hourly and daily charts then show its minutes. Click again or press Esc to clear.
+- **What you worked on vs. what you worked with**: a category opens into its tools, and a
+  single chat or window can have its own category - an AI chat about social media counts as
+  Social Media and still as time with AI. Tick which tools are "AI tools" in Rules; the card
+  "With AI / without AI" and the switch "Mark work with AI" (fine stripes in every chart) show
+  how much of each category, tool or context was done with AI.
 - **A view that adapts to you**: order names by largest share or A-Z, hide everything under
   1 % (it is folded into one grey item, so totals stay complete), fold cards and drag them by
   their title into the order you like, switch between light and dark.

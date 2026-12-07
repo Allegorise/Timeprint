@@ -339,6 +339,21 @@ def records_names(rule):
                 or rule.get("variant_from_ui") or rule.get("variants"))
 
 
+def is_ai_category(cfg, category):
+    """A category that means 'AI with no topic of its own': the one named in `ai_category` or any
+    whose name starts with the word AI (AI, AI - generic, ...)."""
+    c = (category or "").strip().lower()
+    return bool(c) and (c == cfg.get("ai_category", "AI").lower() or re.match(r"ai\b", c) is not None)
+
+
+def is_ai_tool(cfg, rule):
+    """Is time in this tool 'work with AI'? `ai` on the tool rule (the tick in the report) decides;
+    without it a tool of an AI category is one."""
+    if rule.get("ai") is not None:
+        return bool(rule["ai"])
+    return is_ai_category(cfg, rule.get("category"))
+
+
 def name_rule(cfg, tool, variant, key):
     """The `key` ('category' or 'context') that `names` in config.json gives to this window / chat
     name of this tool, or ''. A whole-name rule wins over a 'contains' rule."""
