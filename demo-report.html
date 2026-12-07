@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timeprint</title>
+<script>
+  // Light / dark: the choice made with the button in the header, otherwise the system setting.
+  (() => {
+    let t = null;
+    try { t = localStorage.getItem("at-theme"); } catch (e) {}
+    document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  })();
+</script>
 <style>
   /* Allegorise brand: navy ink on cream, magenta accent, the seven brand dots as chart colours.
      No web fonts are loaded (nothing leaves this computer); Fira Sans is used when installed. */
@@ -16,8 +24,7 @@
     --s6: #e5a800; --s7: #5b57c9; --s8: #ee3342; --other: #a09db5; --idle: #cfccc0; --off: #dcd9ea;
     --x1: #6f6c94; --x2: #a9a7c2; --x3: #3f3a73; --x4: #cfcde0;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
+  :root[data-theme="dark"] {                              /* set by the script in <head>: saved choice, else the system setting */
       color-scheme: dark;
       --page: #0a0045; --surface: #140b55; --surface2: #1c1267; --ink: #efede2; --ink2: #b3aedb; --muted: #8d88c4;
       --grid: #241a6e; --axis: #2d2480; --border: #2d2480; --accent: #fe4fba; --on-accent: #0a0045;
@@ -25,7 +32,6 @@
       --s1: #f0339f; --s2: #1497c9; --s3: #e86a32; --s4: #12a585; --s5: #c066b2;
       --s6: #b98a00; --s7: #7773e0; --s8: #f04e5a; --other: #726db0; --idle: #4a4296; --off: #2d2480;
       --x1: #8e8bb8; --x2: #5a568c; --x3: #bdbbd8; --x4: #3d3973;
-    }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -42,7 +48,9 @@
   .tabs button { border: 0; background: transparent; border-radius: 999px; padding: 7px 18px; font-weight: 600; color: var(--ink2); }
   .tabs button:hover { color: var(--ink); }
   .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .grow { flex: 1 1 0; }
+  #theme { width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 16px; line-height: 1; }
   .range { color: var(--ink2); font-size: 13px; min-height: 20px; margin: 0 2px 16px; }
   button, input[type=date] { font: inherit; color: var(--ink); background: var(--surface);
          border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; transition: border-color .15s, color .15s, background .15s; }
@@ -100,7 +108,7 @@
   #cards[data-tab="day"] > .card:not([data-tabs~="day"]),
   #cards[data-tab="trends"] > .card:not([data-tabs~="trends"]),
   #cards[data-tab="rules"] > .card:not([data-tabs~="rules"]) { display: none; }
-  @media (max-width: 700px) { #cards > .card.half { grid-column: 1 / -1; grid-row: auto; } .nav { margin-left: 0; } }
+  @media (max-width: 700px) { #cards > .card.half { grid-column: 1 / -1; grid-row: auto; } }
   .card > details > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; list-style: none; font-size: 15px; font-weight: 700; }
   .card > details > summary::-webkit-details-marker { display: none; }
   .card > details > summary::before { content: "▸"; color: var(--accent); width: 10px; }
@@ -138,6 +146,7 @@
     <div class="tabs" role="group" aria-label="Section">
       <button data-tab="day">Day</button><button data-tab="trends">Trends</button><button data-tab="rules">Rules</button>
     </div>
+    <span class="grow"></span>
     <div class="nav" id="dateNav">
       <div class="switch" id="periodSwitch" role="group" aria-label="Period">
         <button data-period="week">Week</button><button data-period="month">Month</button><button data-period="all">All</button>
@@ -147,6 +156,7 @@
       <button id="next" aria-label="Next">▶</button>
       <button id="today">Today</button>
     </div>
+    <button id="theme"></button>
   </header>
   <div class="range" id="rangeLabel"></div>
 
@@ -687,6 +697,20 @@ $("prev").onclick = () => shift(-1); $("next").onclick = () => shift(1);
 $("today").onclick = () => { $("day").value = ymd(new Date()); render(); };
 $("hideShort").onclick = e => e.stopPropagation();
 $("foot").textContent = `Generated ${DATA.generated.replace("T", " ")} · ` + (DATA.api ? "reload the page for fresh data" : "run report again for fresh data");
+
+function themeButton() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  $("theme").textContent = dark ? "☀" : "☾";
+  $("theme").title = dark ? "Switch to light mode" : "Switch to dark mode";
+  $("theme").setAttribute("aria-label", $("theme").title);
+}
+$("theme").onclick = () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("at-theme", t); } catch (e) {}
+  themeButton();
+};
+themeButton();
 
 const tip = $("tip");
 document.addEventListener("mousemove", e => {
