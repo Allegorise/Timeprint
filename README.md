@@ -15,6 +15,9 @@ you as a page with charts. It is built for you alone: no team, no boss, no accou
   right-click to open the report or stop tracking.
 - **The report is a page in your browser**, served from your own computer, so it works offline
   and nobody else can reach it.
+- **Three sections**: *Day* (one day in detail), *Trends* (a week, a month or everything:
+  active time per day and the hours you are usually active) and *Rules*. Names in charts can
+  be ordered by largest share or A-Z.
 - **Category -> Tool -> Context, set up your way** right in the report: rename tools, give them
   categories, assign websites one by one or several at once. Changes also apply to time already
   recorded.
@@ -23,6 +26,8 @@ you as a page with charts. It is built for you alone: no team, no boss, no accou
 |---|---|
 | ![Timeline](docs/screenshots/2-timeline-by-tool.png) | ![Time by tool, context and AI agent](docs/screenshots/3-time-by-tool-context-agent.png) |
 | ![Categories and rules](docs/screenshots/5-categories-and-rules.png) | ![Websites to classify](docs/screenshots/6-websites-to-classify.png) |
+
+![Trends](docs/screenshots/7-trends.png)
 
 The screenshots show made-up data; `demo-report.html` is the same demo as a page you can open.
 
@@ -61,7 +66,9 @@ is in the foreground) reads the name of a single window element - the conversati
 (`variant_from_ui` in `config.json`). The text read is not stored; it is matched against the
 `variants` list and only the name from the config (or "Other bot") goes into the `variant`
 column. Messages and everything else in the window are not read. To turn it off, delete the
-`variant_from_ui` line.
+`variant_from_ui` line. The app sometimes drops the heading while the chat stays open; the
+tracker then keeps the last name it read in that window (in memory only) until another
+heading appears.
 
 ## Conversation names (opt-in)
 
@@ -101,7 +108,7 @@ only the fallback. To turn it off, delete the `browser_address_class` line.
 Discovery mode (`"discover_domains": true`): for websites that no rule covers, the host name
 (e.g. `docs.example.com`, never the path or the title) is stored in the `variant` column so
 you can see what is hiding in "Other". Open the report from the tray icon and use the card
-"Websites to classify" at the bottom to give a website a category and a context; this adds a
+"Websites to classify" in the "Rules" section to give a website a category and a context; this adds a
 rule to `config.json` and re-labels the already recorded time through the corrections log.
 The same card turns discovery off and erases the stored website names (do this before sharing
 exports).
@@ -122,7 +129,7 @@ The first of these that applies decides, using the rules in `contexts` in `confi
 
 ## Changing categories in the report
 
-The live report (tray icon -> Open report) ends with the card "Categories and rules". The
+The live report (tray icon -> Open report) has a "Rules" section with the card "Categories and rules". The
 levels are Category -> Tool -> Context, e.g. Communication -> Gmail -> Work.
 
 - **Tools** - rename a tool, give it a category (`"category"` on the tool rule; optional) or

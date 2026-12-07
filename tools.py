@@ -155,22 +155,23 @@ def parse_ids(text):
     return ids
 
 
-def apply_fix(db, ids, kind=None, tool=None, context=None, note="", revert=False):
+def apply_fix(db, ids, kind=None, tool=None, context=None, note="", revert=False, variant=None):
     """Writes the correction as a NEW row in corrections. The segments table is never changed."""
     now = tracker.iso(datetime.now())
     done = 0
     for i in ids:
-        r = db.execute("select kind, tool, context, orig_kind, orig_tool, orig_context from segments_effective "
-                       "where id=?", (i,)).fetchone()
+        r = db.execute("select kind, tool, context, orig_kind, orig_tool, orig_context, variant, orig_variant "
+                       "from segments_effective where id=?", (i,)).fetchone()
         if not r:
             print(f"  segment {i} does not exist - skipped")
             continue
         new = (r[3], r[4], r[5]) if revert else (kind or r[0], r[1] if tool is None else tool,
                                                  r[2] if context is None else context)
-        if new == (r[0], r[1], r[2]):
+        var = r[7] if revert else (r[6] if variant is None else variant)   # a correction row is the full new state
+        if new == (r[0], r[1], r[2]) and var == r[6]:
             continue
-        db.execute("insert into corrections(segment_id,corrected_ts,kind,tool,context,note) values(?,?,?,?,?,?)",
-                   (i, now, *new, note or ("revert" if revert else "")))
+        db.execute("insert into corrections(segment_id,corrected_ts,kind,tool,context,note,variant) values(?,?,?,?,?,?,?)",
+                   (i, now, *new, note or ("revert" if revert else ""), var))
         done += 1
     db.commit()
     return done
@@ -190,9 +191,9 @@ def show_day(db, day, min_seconds=60):
 def cmd_fix(db, a):
     if a.id:
         ids = parse_ids(a.id)
-        if not (a.revert or a.kind or a.tool is not None or a.context is not None):
-            sys.exit("Give at least one of --tool / --context / --kind, or --revert.")
-        print(f"Segments corrected: {apply_fix(db, ids, a.kind, a.tool, a.context, a.note or '', a.revert)}")
+        if not (a.revert or a.kind or a.tool is not None or a.context is not None or a.variant is not None):
+            sys.exit("Give at least one of --tool / --context / --kind / --variant, or --revert.")
+        print(f"Segments corrected: {apply_fix(db, ids, a.kind, a.tool, a.context, a.note or '', a.revert, a.variant)}")
         return
     day = input(f"Day (YYYY-MM-DD, Enter = today {datetime.now():%Y-%m-%d}): ").strip() or f"{datetime.now():%Y-%m-%d}"
     show_day(db, day)
@@ -298,6 +299,7 @@ def main():
     f.add_argument("--id")
     f.add_argument("--tool")
     f.add_argument("--context")
+    f.add_argument("--variant", help="bot or conversation name")
     f.add_argument("--kind", choices=KINDS)
     f.add_argument("--note")
     f.add_argument("--revert", action="store_true")

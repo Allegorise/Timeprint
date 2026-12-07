@@ -227,7 +227,20 @@ class TrackerTests(unittest.TestCase):
         s.run(60)                                          # the tracker keeps extending the same segment
         tools.apply_fix(s.db, [sid], revert=True)
         self.assertEqual(s.db.execute("select context, corrected from segments_effective").fetchone(), ("Unassigned", 0))
-        self.assertEqual(s.db.execute("select count(*) from corrections").fetchone()[0], 2)   # history is kept
+        tools.apply_fix(s.db, [sid], variant="Scout", note="heading was hidden")     # bot name corrected, original kept
+        self.assertEqual(s.db.execute("select variant, orig_variant, context, corrected from segments_effective").fetchone(),
+                         ("Scout", "", "Unassigned", 1))
+        tools.apply_fix(s.db, [sid], revert=True)
+        self.assertEqual(s.db.execute("select variant, corrected from segments_effective").fetchone(), ("", 0))
+        self.assertEqual(s.db.execute("select count(*) from corrections").fetchone()[0], 4)   # history is kept
+
+    def test_last_seen_keeps_the_bot_while_the_heading_is_hidden(self):
+        seen = tracker.LastSeen()
+        self.assertEqual(seen.keep(1, "h", ""), "")                  # nothing read yet
+        self.assertEqual(seen.keep(1, "h", "scout"), "scout")
+        self.assertEqual(seen.keep(1, "h", ""), "scout")             # heading gone, same window
+        self.assertEqual(seen.keep(2, "h", ""), "")                  # another window knows nothing
+        self.assertEqual(seen.keep(1, "h", "other bot"), "other bot")
 
     def test_title_never_stored_and_variant_from_whitelist(self):
         s = Sim()

@@ -3,123 +3,164 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Timeprint – My Activity</title>
+<title>Timeprint</title>
 <style>
+  /* Allegorise brand: navy ink on cream, magenta accent, the seven brand dots as chart colours.
+     No web fonts are loaded (nothing leaves this computer); Fira Sans is used when installed. */
   :root {
     color-scheme: light;
-    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
-    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10);
-    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4;
-    --s6: #008300; --s7: #6250d6; --s8: #e34948; --other: #898781; --idle: #c3c2b7; --off: #52514e; --x1: #5f7189; --x2: #9aa9bd; --x3: #36435a; --x4: #c2ccd9;
+    --page: #f4f2ea; --surface: #ffffff; --surface2: #f7f5ee; --ink: #0a0045; --ink2: #5b5878; --muted: #8f8ca8;
+    --grid: #ece9de; --axis: #d6d2c2; --border: #e4e1d4; --accent: #ec008c; --on-accent: #ffffff;
+    --shadow: 0 1px 2px rgba(10,0,69,.04), 0 10px 28px rgba(10,0,69,.06);
+    --s1: #ec008c; --s2: #0098ce; --s3: #f26122; --s4: #00a886; --s5: #ac4399;
+    --s6: #e5a800; --s7: #5b57c9; --s8: #ee3342; --other: #a09db5; --idle: #cfccc0; --off: #dcd9ea;
+    --x1: #6f6c94; --x2: #a9a7c2; --x3: #3f3a73; --x4: #cfcde0;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
-      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10);
-      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
-      --s6: #0ca30c; --s7: #9085e9; --s8: #e66767; --other: #898781; --idle: #52514e; --off: #c3c2b7; --x1: #8799b0; --x2: #55657c; --x3: #b9c5d6; --x4: #3d4a5e;
+      --page: #0a0045; --surface: #140b55; --surface2: #1c1267; --ink: #efede2; --ink2: #b3aedb; --muted: #8d88c4;
+      --grid: #241a6e; --axis: #2d2480; --border: #2d2480; --accent: #fe4fba; --on-accent: #0a0045;
+      --shadow: none;
+      --s1: #f0339f; --s2: #1497c9; --s3: #e86a32; --s4: #12a585; --s5: #c066b2;
+      --s6: #b98a00; --s7: #7773e0; --s8: #f04e5a; --other: #726db0; --idle: #4a4296; --off: #2d2480;
+      --x1: #8e8bb8; --x2: #5a568c; --x3: #bdbbd8; --x4: #3d3973;
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--page); color: var(--ink);
-         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
-  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
-  h1 { font-size: 20px; margin: 0; flex: 1 1 auto; }
-  h2 { font-size: 14px; margin: 0 0 12px; font-weight: 600; }
-  .nav { display: flex; align-items: center; gap: 6px; }
+         font: 14px/1.5 "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 56px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-bottom: 6px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 34px; height: 34px; flex: none; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin: 0;
+       background: linear-gradient(var(--accent), var(--accent)) 0 100%/100% 3px no-repeat; padding-bottom: 2px; }
+  h2 { font-size: 13px; margin: 0 0 12px; font-weight: 600; color: var(--ink2); text-transform: uppercase; letter-spacing: .05em; }
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .tabs button { border: 0; background: transparent; border-radius: 999px; padding: 7px 18px; font-weight: 600; color: var(--ink2); }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+  .range { color: var(--ink2); font-size: 13px; min-height: 20px; margin: 0 2px 16px; }
   button, input[type=date] { font: inherit; color: var(--ink); background: var(--surface);
-         border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+         border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; transition: border-color .15s, color .15s, background .15s; }
   button { cursor: pointer; } button:disabled { opacity: .35; cursor: default; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-          padding: 16px; margin-bottom: 16px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
-  .tile .lbl { color: var(--ink2); font-size: 12px; }
-  .tile .val { font-size: 24px; font-weight: 600; }
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-  .two .card { margin-bottom: 0; }
-  .bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 8px 10px; align-items: center; }
-  .bars .name { display: flex; align-items: center; gap: 6px; }
-  .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
-  .track { height: 12px; }
-  .fill { height: 12px; border-radius: 0 4px 4px 0; min-width: 2px; }
+  button:not(:disabled):hover, input[type=date]:hover { border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+          padding: 18px 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px 18px; box-shadow: var(--shadow); min-width: 0; }
+  .tile:first-child { background: var(--ink); border-color: var(--ink); color: var(--page); }
+  .tile:first-child .lbl, .tile:first-child .sub { color: inherit; opacity: .75; }
+  .tile .lbl { color: var(--ink2); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .tile .val { font-size: 26px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .val.long { font-size: 21px; line-height: 39px; }
+  .tile .sub { color: var(--ink2); font-size: 12px; }
+  .bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 9px 12px; align-items: center; }
+  .bars .name { display: flex; align-items: center; gap: 8px; }
+  .sw { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .track { height: 10px; background: var(--surface2); border-radius: 999px; overflow: hidden; }
+  .fill { height: 10px; border-radius: 999px; min-width: 3px; }
   .num { font-variant-numeric: tabular-nums; color: var(--ink2); text-align: right; }
   svg { display: block; width: 100%; height: auto; }
   svg text { fill: var(--ink2); font-size: 12px; }
   svg .tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-  svg .sect { fill: var(--muted); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+  svg .sect { fill: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
   svg rect.seg { cursor: default; stroke: var(--surface); stroke-width: 1; }
-  svg rect.seg:hover { opacity: .75; }
-  #tip { position: fixed; pointer-events: none; display: none; background: var(--surface); color: var(--ink);
-         border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
-         box-shadow: 0 4px 16px rgba(0,0,0,.18); z-index: 10; max-width: 260px; }
-  #tip b { display: block; } #tip span { color: var(--ink2); }
+  svg rect.seg[data-day] { cursor: pointer; }
+  svg rect.seg:hover, svg rect.cell:hover { opacity: .75; }
+  #tip { position: fixed; pointer-events: none; display: none; background: var(--ink); color: var(--page);
+         border-radius: 10px; padding: 8px 12px; font-size: 12px;
+         box-shadow: 0 8px 24px rgba(10,0,69,.25); z-index: 10; max-width: 280px; }
+  #tip b { display: block; } #tip span { opacity: .8; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); }
-  th { color: var(--ink2); font-weight: 500; font-size: 12px; }
-  td input, td select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; width: 100%; min-width: 130px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink2); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  tbody tr:hover { background: var(--surface2); }
+  td input, td select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; width: 100%; min-width: 130px; }
+  td input:focus, td select:focus, .bulk input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
   td button { padding: 4px 12px; }
-  td input[type="checkbox"], th input[type="checkbox"] { width: auto; min-width: 0; margin: 0; vertical-align: middle; }
+  td input[type="checkbox"], th input[type="checkbox"] { width: auto; min-width: 0; margin: 0; vertical-align: middle; accent-color: var(--accent); }
   .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; color: var(--ink2); font-size: 12px; }
-  .bulk input { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; flex: 1 1 260px; max-width: 420px; }
+  .bulk input { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; flex: 1 1 260px; max-width: 420px; }
   .bulk input:disabled { opacity: .5; }
   #cats th { cursor: pointer; user-select: none; white-space: nowrap; }
   #cats th:hover { color: var(--ink); }
   #cats th::after { content: attr(data-arrow); }
-  #cats th.over { box-shadow: inset 2px 0 0 var(--ink); color: var(--ink); }
+  #cats th.over { box-shadow: inset 2px 0 0 var(--accent); color: var(--ink); }
   td.t { font-variant-numeric: tabular-nums; white-space: nowrap; }
   details summary { cursor: pointer; font-weight: 600; }
   #cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
   #cards > .card { margin: 0; grid-column: 1 / -1; min-width: 0; }
   #cards > .card.half { grid-column: auto; }
   #cards > .card.tall { grid-row: span 3; }                /* Time by Tool: the next three half cards stack beside it */
-  @media (max-width: 700px) { #cards > .card.half { grid-column: 1 / -1; grid-row: auto; } }
-  .card > details > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; list-style: none; font-size: 14px; }
+  #cards[data-tab="day"] > .card:not([data-tabs~="day"]),
+  #cards[data-tab="trends"] > .card:not([data-tabs~="trends"]),
+  #cards[data-tab="rules"] > .card:not([data-tabs~="rules"]) { display: none; }
+  @media (max-width: 700px) { #cards > .card.half { grid-column: 1 / -1; grid-row: auto; } .nav { margin-left: 0; } }
+  .card > details > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; list-style: none; font-size: 15px; font-weight: 700; }
   .card > details > summary::-webkit-details-marker { display: none; }
-  .card > details > summary::before { content: "▸"; color: var(--muted); width: 10px; }
+  .card > details > summary::before { content: "▸"; color: var(--accent); width: 10px; }
   .card > details[open] > summary::before { content: "▾"; }
   .card > details:not([open]) > summary { margin-bottom: 0; }
   .card summary .ttl { flex: 1 1 auto; }
   .card summary .grip { cursor: grab; color: var(--muted); padding: 0 4px; font-weight: 400; }
-  .card summary .grip:hover { color: var(--ink); }
-  #cards > .card.dropat { outline: 2px dashed var(--muted); outline-offset: 2px; }
-  details[open] summary { margin-bottom: 12px; }
+  .card summary .grip:hover { color: var(--accent); }
+  #cards > .card.dropat { outline: 2px dashed var(--accent); outline-offset: 2px; }
+  details[open] summary { margin-bottom: 14px; }
   .empty { color: var(--ink2); padding: 24px 0; text-align: center; }
-  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 10px; }
   label.chk { color: var(--ink2); font-size: 12px; font-weight: 400; margin-left: 12px; }
   .scroll { overflow-x: auto; }
-  .cardhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .cardhead h2 { margin: 0; flex: 1 1 auto; }
-  .switch { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .switch button { border: 0; border-radius: 0; padding: 4px 10px; font-size: 12px; background: transparent; color: var(--ink2); }
-  .switch button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--ink2); }
+  .switch { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; background: var(--surface2); padding: 2px; }
+  .switch button { border: 0; border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 500; background: transparent; color: var(--ink2); }
+  .switch button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 12px; color: var(--ink2); }
   .legend .lg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .legend svg { display: inline-block; width: 12px; height: 12px; flex: none; }
+  .scale { display: inline-flex; align-items: center; gap: 3px; }
+  .scale i { width: 16px; height: 10px; border-radius: 3px; background: var(--accent); display: inline-block; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>My Activity</h1>
-    <div class="nav">
-      <button id="prev" aria-label="Previous day">◀</button>
-      <input type="date" id="day">
-      <button id="next" aria-label="Next day">▶</button>
+    <div class="brand">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--border)" stroke-width="2"/>
+        <circle cx="17" cy="2.5" r="2.5" fill="var(--s1)"/><circle cx="28.3" cy="8" r="2.5" fill="var(--s2)"/><circle cx="31.1" cy="20.2" r="2.5" fill="var(--s3)"/>
+        <circle cx="23.3" cy="30.1" r="2.5" fill="var(--s4)"/><circle cx="10.7" cy="30.1" r="2.5" fill="var(--s5)"/><circle cx="2.9" cy="20.2" r="2.5" fill="var(--s6)"/>
+        <circle cx="5.7" cy="8" r="2.5" fill="var(--s7)"/><path d="M17 9v8l5 3" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1>Timeprint</h1>
+    </div>
+    <div class="tabs" role="group" aria-label="Section">
+      <button data-tab="day">Day</button><button data-tab="trends">Trends</button><button data-tab="rules">Rules</button>
+    </div>
+    <div class="nav" id="dateNav">
+      <div class="switch" id="periodSwitch" role="group" aria-label="Period">
+        <button data-period="week">Week</button><button data-period="month">Month</button><button data-period="all">All</button>
+      </div>
+      <button id="prev" aria-label="Previous">◀</button>
+      <input type="date" id="day" aria-label="Day">
+      <button id="next" aria-label="Next">▶</button>
       <button id="today">Today</button>
     </div>
   </header>
+  <div class="range" id="rangeLabel"></div>
 
   <div class="tiles" id="tiles"></div>
 
   <div id="cards">
-    <div class="card" data-card="day">
+    <div class="card" data-card="day" data-tabs="day">
       <details open>
         <summary><span class="ttl">Day overview</span>
           <div class="switch" id="colorSwitch" role="group" aria-label="Colour by">
             <button data-color="tool">By tool</button><button data-color="category">By category</button><button data-color="context">By context</button>
+          </div>
+          <div class="switch" role="group" aria-label="Order">
+            <button data-sort="share">Largest</button><button data-sort="az">A–Z</button>
           </div>
           <div class="switch" role="group" aria-label="View">
             <button data-view="timeline">Timeline</button><button data-view="hour">By hour</button>
@@ -129,50 +170,71 @@
         <div class="note" id="chartNote"></div>
       </details>
     </div>
-    <div class="card" data-card="category" id="groupCard" hidden>
+    <div class="card" data-card="trend" data-tabs="trends">
+      <details open>
+        <summary><span class="ttl">Active time per day</span>
+          <div class="switch" role="group" aria-label="Colour by">
+            <button data-color="tool">By tool</button><button data-color="category">By category</button><button data-color="context">By context</button>
+          </div>
+          <div class="switch" role="group" aria-label="Order">
+            <button data-sort="share">Largest</button><button data-sort="az">A–Z</button>
+          </div>
+        <span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div class="scroll"><div id="trend"></div></div>
+        <div class="note">Each column is one day; its height is the active time. Hover a block for the exact total, click a day to open it.</div>
+      </details>
+    </div>
+    <div class="card" data-card="heat" data-tabs="trends">
+      <details open>
+        <summary><span class="ttl">When you are active</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <div class="scroll"><div id="heat"></div></div>
+        <div class="note">Rows are days of the week, columns hours of the day. The stronger the colour, the more of that hour was active on average (full colour = the whole hour).</div>
+      </details>
+    </div>
+    <div class="card" data-card="category" data-tabs="day trends" id="groupCard" hidden>
       <details open>
         <summary><span class="ttl">Time by Category</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
         <div id="byGroup"></div>
       </details>
     </div>
-    <div class="card half tall" data-card="tool">
+    <div class="card half tall" data-card="tool" data-tabs="day trends">
       <details open>
         <summary><span class="ttl">Time by Tool</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
         <div id="byTool"></div>
       </details>
     </div>
-    <div class="card half" data-card="context">
+    <div class="card half" data-card="context" data-tabs="day trends">
       <details open>
         <summary><span class="ttl">Time by Context</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
         <div id="byContext"></div>
       </details>
     </div>
-    <div class="card half" data-card="agent">
+    <div class="card half" data-card="agent" data-tabs="day trends">
       <details open>
         <summary><span class="ttl">Time by AI Agent</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
         <div id="byVariant"></div>
       </details>
     </div>
-    <div class="card half" data-card="app">
+    <div class="card half" data-card="app" data-tabs="day trends">
       <details open>
         <summary><span class="ttl">“Other” by application</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
         <div id="byApp"></div>
       </details>
     </div>
-    <div class="card" data-card="conversation" id="convCard" hidden>
+    <div class="card" data-card="conversation" data-tabs="day trends" id="convCard" hidden>
       <details open>
         <summary><span class="ttl">Time by Conversation</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
         <div id="byConv"></div>
         <div class="note">Conversation names come from the browser tab name or the app window. They are stored only for tools marked <code>variant_from_title</code> or <code>variant_from_ui_title</code> in config.json; check this card before sharing the report.</div>
       </details>
     </div>
-    <div class="card" data-card="idle">
+    <div class="card" data-card="idle" data-tabs="day">
       <details open>
         <summary><span class="ttl">Idle time, sleep and measurement gaps</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
         <div id="idleTable"></div>
       </details>
     </div>
-    <div class="card" data-card="segments">
+    <div class="card" data-card="segments" data-tabs="day">
       <details>
         <summary><span class="ttl">All segments (from–to)</span>
           <label class="chk"><input type="checkbox" id="hideShort" checked> hide shorter than 1 min</label>
@@ -180,7 +242,7 @@
         <div id="allTable"></div>
       </details>
     </div>
-    <div class="card" data-card="discover" id="discover">
+    <div class="card" data-card="discover" data-tabs="rules" id="discover">
       <details open>
         <summary><span class="ttl">Websites to classify (discovery mode)</span>
           <span class="note" id="discState" style="margin:0;font-weight:400"></span>
@@ -191,7 +253,7 @@
         <div class="note" id="discNote"></div>
       </details>
     </div>
-    <div class="card" data-card="rules" id="cats">
+    <div class="card" data-card="rules" data-tabs="rules" id="cats">
       <details open>
         <summary><span class="ttl">Categories and rules</span> <span class="note" id="catState" style="font-weight:400;margin:0" aria-live="polite"></span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
         <div id="catBody"></div>
@@ -226,6 +288,7 @@ CATS.forEach((c, i) => catColor[c] = i < 8 ? `var(--s${i + 1})` : `var(--x${(i -
 catColor[NO_CAT] = "var(--other)";
 
 const $ = id => document.getElementById(id);
+const TOOLS_AZ = [...DATA.tools].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }));   // pick lists are A–Z
 
 // Cards: each one folds (click its title) and moves (drag the ⠿ handle onto another card).
 // Order and folded state are remembered in this browser.
@@ -235,7 +298,7 @@ const elOf = t => t && t.nodeType === 1 ? t : t && t.parentElement;
 (() => {
   const order = saved("cardsOrder") || [], open = saved("cardsOpen") || {};
   [...cardsBox.children]
-    .sort((a, b) => { const i = order.indexOf(a.dataset.card), j = order.indexOf(b.dataset.card); return (i < 0) - (j < 0) || i - j; })
+    .sort((a, b) => { const i = order.indexOf(a.dataset.card), j = order.indexOf(b.dataset.card); return (j < 0) - (i < 0) || (i < 0 ? 0 : i - j); })   // cards newer than the saved order go first
     .forEach(c => {
       cardsBox.appendChild(c);
       if (c.dataset.card in open) c.querySelector("details").open = open[c.dataset.card];
@@ -247,7 +310,7 @@ cardsBox.addEventListener("toggle", e => {                 // toggle does not bu
   const open = saved("cardsOpen") || {};
   open[c.dataset.card] = e.target.open;
   saved("cardsOpen", open);
-  if (e.target.open && c.dataset.card === "day") render();   // the chart is drawn to the card's width
+  if (e.target.open && ["day", "trend", "heat"].includes(c.dataset.card)) render();   // charts are drawn to the card's width
 }, true);
 let dragCard = null;
 const cardAt = e => { const el = elOf(e.target); return el && el.closest("#cards > .card"); };
@@ -287,26 +350,60 @@ function dur(ms) {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)} min`;
 }
 
-function daySegs(day) {
-  const a = new Date(day + "T00:00:00"), b = new Date(a); b.setDate(b.getDate() + 1);
+const dfmt = (d, o) => d.toLocaleDateString("en-GB", o);
+const dayOf = k => new Date(k + "T00:00:00");
+function rangeSegs(a, b) {                                 // segments inside [a, b), clipped to it
   return SEGS.filter(x => x.e > a && x.s < b)
              .map(x => ({ ...x, s: x.s < a ? a : x.s, e: x.e > b ? b : x.e }));
+}
+// What is shown: one day, or on the Trends tab the week / month around the picked day, or everything.
+function range() {
+  const d = dayOf($("day").value);
+  if (tab === "trends" && period === "week") {
+    const a = new Date(d); a.setDate(a.getDate() - (a.getDay() + 6) % 7);          // Monday
+    const b = new Date(a); b.setDate(b.getDate() + 7);
+    return [a, b];
+  }
+  if (tab === "trends" && period === "month") return [new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 1)];
+  if (tab === "trends" && days.length) {
+    const b = dayOf(days[days.length - 1]); b.setDate(b.getDate() + 1);
+    return [dayOf(days[0]), b];
+  }
+  const b = new Date(d); b.setDate(b.getDate() + 1);
+  return [d, b];
 }
 function sumBy(list, key) {
   const m = new Map();
   list.forEach(x => m.set(key(x), (m.get(key(x)) || 0) + (x.e - x.s)));
   return m;
 }
-function ordered(map, order) {
-  const keys = [...map.keys()];
-  return [...order.filter(k => map.has(k)), ...keys.filter(k => !order.includes(k)).sort((a, b) => map.get(b) - map.get(a))];
+// Order of names in charts and lists: largest share first, or A–Z. Names in `last` (Other, …) stay at the end.
+function sorted(map, last = []) {
+  const keys = [...map.keys()].filter(k => !last.includes(k));
+  keys.sort(sortMode === "az" ? (a, b) => String(a).localeCompare(String(b), undefined, { sensitivity: "base", numeric: true })
+                              : (a, b) => map.get(b) - map.get(a));
+  return [...keys, ...last.filter(k => map.has(k))];
 }
+// What the charts are split by (the By tool / By category / By context switch).
+const picker = () => colorBy === "context" ? { key: s => s.ctx, color: ctxColor, last: [DATA.defaultContext], sect: "Context" }
+  : colorBy === "category" ? { key: catOf, color: catColor, last: [NO_CAT], sect: "Category" }
+  : { key: s => s.tool, color: toolColor, last: [OTHER], sect: "Tool" };
+const one = c => new Proxy({}, { get: () => c });          // every bar the same colour
 
 function tiles(segs) {
   const of = k => segs.filter(x => x.kind === k), act = of("active");
   const sum = l => l.reduce((t, x) => t + (x.e - x.s), 0);
   const tot = k => of(k).length ? dur(sum(of(k))) : "—";
-  const items = [
+  const perDay = sumBy(act, x => ymd(x.s)), best = [...perDay.entries()].sort((p, q) => q[1] - p[1])[0];
+  const top = [...sumBy(act, picker().key).entries()].sort((p, q) => q[1] - p[1])[0];
+  const items = tab === "trends" ? [
+    ["Active time", tot("active")],
+    ["Daily average", perDay.size ? dur(sum(act) / perDay.size) : "—", perDay.size ? "per day with activity" : ""],
+    ["Days with activity", perDay.size || "—"],
+    ["Busiest day", best ? dfmt(dayOf(best[0]), { weekday: "short", day: "numeric", month: "short" }) : "—", best ? dur(best[1]) : ""],
+    ["Idle time", tot("idle")],
+    ["Top " + colorBy, top ? top[0] : "—", top ? dur(top[1]) : ""],
+  ] : [
     ["Active time", tot("active")],
     ["Idle time", tot("idle")],
     ["PC Off / Sleep", tot("off")],
@@ -314,21 +411,15 @@ function tiles(segs) {
     ["First activity", act.length ? hm(act[0].s) : "—"],
     ["Last activity", act.length ? hm(act[act.length - 1].e) : "—"],
   ];
-  $("tiles").innerHTML = items.map(([l, v]) => `<div class="tile"><div class="lbl">${l}</div><div class="val">${v}</div></div>`).join("");
+  $("tiles").innerHTML = items.map(([l, v, sub]) => `<div class="tile"><div class="lbl">${l}</div><div class="val${String(v).length > 10 ? " long" : ""}" title="${esc(v)}">${esc(v)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`).join("");
 }
 
 function timeline(segs) {
   if (!segs.length) { $("timeline").innerHTML = `<div class="empty">No data for this day.</div>`; return; }
   const act = segs.filter(x => x.kind === "active");
-  const tools = ordered(sumBy(act, x => x.tool), [...DATA.tools.filter(t => t !== OTHER)]).filter(t => t !== OTHER);
-  if (act.some(x => x.tool === OTHER)) tools.push(OTHER);
-  const ctxs = ordered(sumBy(act, x => x.ctx), DATA.contexts);
-  const cats = ordered(sumBy(act, catOf), CATS).filter(c => c !== NO_CAT);
-  if (act.some(x => catOf(x) === NO_CAT)) cats.push(NO_CAT);
+  const pick = picker();
   const lanes = [                                          // the switch picks which lanes are drawn above the states
-    ...(colorBy === "category" ? cats.map(c => ({ label: c, color: catColor[c] || "var(--other)", list: act.filter(x => catOf(x) === c), sect: "Category" }))
-      : colorBy === "context" ? ctxs.map(c => ({ label: c, color: ctxColor[c] || "var(--other)", list: act.filter(x => x.ctx === c), sect: "Context" }))
-      : tools.map(t => ({ label: t, color: toolColor[t] || "var(--other)", list: act.filter(x => x.tool === t), sect: "Tool" }))),
+    ...sorted(sumBy(act, pick.key), pick.last).map(k => ({ label: k, color: pick.color[k] || "var(--other)", list: act.filter(x => pick.key(x) === k), sect: pick.sect })),
     { label: IDLE, color: "url(#hatch)", list: segs.filter(x => x.kind === "idle"), sect: "State" },
     { label: "PC Off / Sleep", color: "var(--off)", list: segs.filter(x => x.kind === "off"), sect: "State" },
     { label: "Not measured", color: "url(#dots)", list: segs.filter(x => x.kind === "untracked"), sect: "State" },
@@ -370,8 +461,8 @@ function timeline(segs) {
       <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="var(--surface)"/><circle cx="2.5" cy="2.5" r="1.1" fill="var(--muted)"/></pattern></defs>${out}</svg>`;
 }
 
-function bars(el, map, order, colors) {
-  const keys = ordered(map, order);
+function bars(el, map, colors, last = []) {
+  const keys = sorted(map, sortMode === "az" ? last : []);   // A–Z keeps the catch-all names at the end
   if (!keys.length) { $(el).innerHTML = `<div class="empty">No data.</div>`; return; }
   const max = Math.max(...map.values()), total = [...map.values()].reduce((a, b) => a + b, 0);
   $(el).innerHTML = `<div class="bars">` + keys.map(k => {
@@ -398,9 +489,7 @@ function table(el, list, cols) {
 // Whole day by hour: one stacked column per hour (0-60 min), small segments merge into totals.
 function hourly(segs) {
   if (!segs.length) { $("timeline").innerHTML = `<div class="empty">No data for this day.</div>`; return; }
-  const pick = colorBy === "context" ? { key: s => s.ctx, names: [...DATA.contexts, DATA.defaultContext], color: ctxColor }
-    : colorBy === "category" ? { key: catOf, names: [...CATS, NO_CAT], color: catColor }
-    : { key: s => s.tool, names: [...DATA.tools, OTHER], color: toolColor };
+  const pick = picker();
   const stateKey = s => s.kind === "idle" ? IDLE : s.kind === "off" ? "PC Off / Sleep" : "Not measured";
   const keyOf = s => s.kind === "active" ? pick.key(s) : stateKey(s);
   const buckets = Array.from({ length: 24 }, () => new Map());
@@ -415,11 +504,8 @@ function hourly(segs) {
     }
   });
   const present = new Set(buckets.flatMap(m => [...m.keys()]));
-  const named = pick.names;
   const states = [IDLE, "PC Off / Sleep", "Not measured"];
-  const order = [...named.filter(k => present.has(k)),
-                 ...[...present].filter(k => !named.includes(k) && !states.includes(k)),
-                 ...states.filter(k => present.has(k))];
+  const order = [...sorted(sumBy(segs.filter(x => x.kind === "active"), pick.key), pick.last), ...states.filter(k => present.has(k))];
   const fill = k => k === IDLE ? "url(#hatch)" : k === "PC Off / Sleep" ? "var(--off)" : k === "Not measured" ? "url(#dots)"
     : pick.color[k] || "var(--other)";
   const W = 1040, L = 44, R = 8, TOP = 12, PH = 220, H = TOP + PH + 26;
@@ -450,47 +536,148 @@ function hourly(segs) {
     <div class="legend">${legend}</div>`;
 }
 
-let view = "timeline", colorBy = "tool";
-try { view = localStorage.getItem("at-view") || view; colorBy = localStorage.getItem("at-color") || colorBy; } catch (e) {}
+
+// Trends: one stacked column per day of the period (active time only).
+function daily(act, a, b) {
+  if (!act.length) { $("trend").innerHTML = `<div class="empty">No activity in this period.</div>`; return; }
+  const pick = picker(), list = [];
+  for (const d = new Date(a); d < b; d.setDate(d.getDate() + 1)) list.push(ymd(d));
+  const per = new Map(list.map(k => [k, new Map()]));
+  act.forEach(x => { const m = per.get(ymd(x.s)); if (m) m.set(pick.key(x), (m.get(pick.key(x)) || 0) + (x.e - x.s)); });
+  const order = sorted(sumBy(act, pick.key), pick.last);
+  const total = k => [...per.get(k).values()].reduce((t, v) => t + v, 0);
+  const maxH = Math.max(...list.map(total)) / 3600000, step = maxH > 8 ? 4 : maxH > 4 ? 2 : 1, top = Math.max(step, Math.ceil(maxH / step) * step);
+  const W = 1040, L = 44, R = 8, TOP = 12, PH = 220, H = TOP + PH + 40, n = list.length;
+  const cw = (W - L - R) / n, bw = Math.min(64, Math.max(3, cw - (n > 40 ? 2 : 8))), every = Math.ceil(n / 16);
+  const y = h => TOP + PH - h / top * PH;
+  let out = "";
+  for (let h = 0; h <= top; h += step) {
+    out += `<line x1="${L}" x2="${W - R}" y1="${y(h)}" y2="${y(h)}" stroke="${h ? "var(--grid)" : "var(--axis)"}"/>`;
+    out += `<text class="tick" x="${L - 8}" y="${y(h) + 4}" text-anchor="end">${h} h</text>`;
+  }
+  list.forEach((k, i) => {
+    const d = dayOf(k), x0 = L + i * cw + (cw - bw) / 2, m = per.get(k), tot = total(k);
+    let acc = 0;
+    order.forEach(name => {
+      const ms = m.get(name); if (!ms) return;
+      const hh = ms / 3600000, t = y(acc + hh), hgt = Math.max(1, y(acc) - t);
+      const tip = `${name}|${dfmt(d, { weekday: "long", day: "numeric", month: "long" })}|${dur(ms)}|${Math.round(ms / tot * 100)} % of ${dur(tot)}`;
+      out += `<rect class="seg" data-day="${k}" data-tip="${esc(tip)}" x="${x0.toFixed(1)}" y="${t.toFixed(1)}" width="${bw.toFixed(1)}" height="${hgt.toFixed(1)}" fill="${pick.color[name] || "var(--other)"}"/>`;
+      acc += hh;
+    });
+    if (i % every === 0) {
+      const mid = (x0 + bw / 2).toFixed(1);
+      out += `<text class="tick" x="${mid}" y="${H - 22}" text-anchor="middle">${d.getDate()}</text>`;
+      out += `<text class="tick" x="${mid}" y="${H - 8}" text-anchor="middle">${dfmt(d, n <= 16 ? { weekday: "short" } : { month: "short" })}</text>`;
+    }
+  });
+  const legend = order.map(k => `<span class="lg"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="${pick.color[k] || "var(--other)"}"/></svg>${esc(k)}</span>`).join("");
+  $("trend").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="min-width:680px" role="img" aria-label="Active time per day">${out}</svg><div class="legend">${legend}</div>`;
+}
+
+// Trends: day of the week x hour of the day, average active minutes in that hour.
+function heat(act) {
+  if (!act.length) { $("heat").innerHTML = `<div class="empty">No activity in this period.</div>`; return; }
+  const NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const cell = NAMES.map(() => new Array(24).fill(0)), dates = NAMES.map(() => new Set());
+  act.forEach(x => {
+    const wd = (x.s.getDay() + 6) % 7, day0 = new Date(x.s); day0.setHours(0, 0, 0, 0);
+    dates[wd].add(ymd(x.s));
+    for (let h = x.s.getHours(); h < 24; h++) {
+      const p = new Date(day0); p.setHours(h);
+      const q = new Date(day0); q.setHours(h + 1);
+      if (p >= x.e) break;
+      const ms = Math.min(x.e, q) - Math.max(x.s, p);
+      if (ms > 0) cell[wd][h] += ms;
+    }
+  });
+  const W = 1040, L = 44, R = 8, TOP = 4, CH = 28, H = TOP + 7 * CH + 22, cw = (W - L - R) / 24;
+  let out = "";
+  NAMES.forEach((name, wd) => {
+    const n = dates[wd].size;
+    out += `<text class="tick" x="${L - 8}" y="${TOP + wd * CH + CH / 2 + 4}" text-anchor="end">${name.slice(0, 3)}</text>`;
+    for (let h = 0; h < 24; h++) {
+      const min = n ? cell[wd][h] / n / 60000 : 0;
+      const tip = `${name}|${pad(h)}:00 – ${pad((h + 1) % 24)}:00|${n ? Math.round(min) + " min active" + (n > 1 ? " on average" : "") : "no data"}|${n > 1 ? n + " days" : ""}`;
+      out += `<rect class="cell" data-tip="${esc(tip)}" x="${(L + h * cw + 1.5).toFixed(1)}" y="${TOP + wd * CH + 1.5}" width="${(cw - 3).toFixed(1)}" height="${CH - 3}" rx="5" ` +
+        (min >= .5 ? `fill="var(--accent)" fill-opacity="${(.12 + .88 * Math.min(1, min / 60)).toFixed(2)}"/>` : `fill="var(--surface2)"/>`);
+    }
+  });
+  for (let h = 0; h < 24; h++) out += `<text class="tick" x="${(L + h * cw + cw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${pad(h)}</text>`;
+  $("heat").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="min-width:680px" role="img" aria-label="Active time by day of the week and hour">${out}</svg>
+    <div class="legend"><span class="lg">0 min <span class="scale">${[.12, .34, .56, .78, 1].map(o => `<i style="opacity:${o}"></i>`).join("")}</span> 60 min</span></div>`;
+}
+
+// Choices kept in this browser: section, chart view, what to split by, order of names, period.
+const PREFS = { tab: "day", view: "timeline", color: "tool", sort: "share", period: "week" };
+try { Object.keys(PREFS).forEach(k => { PREFS[k] = localStorage.getItem("at-" + k) || PREFS[k]; }); } catch (e) {}
+let { tab, view, color: colorBy, sort: sortMode, period } = PREFS;
 function syncSwitches() {
-  document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
-  document.querySelectorAll("[data-color]").forEach(b => b.setAttribute("aria-pressed", b.dataset.color === colorBy));
+  const now = { tab, view, color: colorBy, sort: sortMode, period };
+  Object.keys(now).forEach(k => document.querySelectorAll(`[data-${k}]`).forEach(b => b.setAttribute("aria-pressed", b.dataset[k] === now[k])));
   $("chartNote").textContent = view === "hour"
     ? "Each column is one hour of the day; its height is the minutes spent (max 60). Hover a block for the exact total."
     : "Hover a segment to see its exact from–to time. Every second belongs to exactly one state: active, idle, PC off/asleep, or not measured (tracker was not running). The segment ID is used for manual corrections (fix.bat).";
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-view],[data-color]");
+  const b = e.target.closest && e.target.closest("button[data-tab],[data-view],[data-color],[data-sort],[data-period],rect[data-day]");
   if (!b) return;
-  if (b.dataset.view) view = b.dataset.view; else colorBy = b.dataset.color;
-  try { localStorage.setItem("at-view", view); localStorage.setItem("at-color", colorBy); } catch (err) {}
+  if (b.dataset.day) { $("day").value = b.dataset.day; tab = "day"; scrollTo(0, 0); }   // a column of the Trends chart opens that day
+  else if (b.dataset.tab) tab = b.dataset.tab;
+  else if (b.dataset.view) view = b.dataset.view;
+  else if (b.dataset.color) colorBy = b.dataset.color;
+  else if (b.dataset.sort) sortMode = b.dataset.sort;
+  else period = b.dataset.period;
+  if (b.closest("summary")) e.preventDefault();           // a switch in a card's title does not fold the card
+  const now = { tab, view, color: colorBy, sort: sortMode, period };
+  try { Object.keys(now).forEach(k => localStorage.setItem("at-" + k, now[k])); } catch (err) {}
   render();
 });
 
 const days = [...new Set(SEGS.flatMap(x => [ymd(x.s), ymd(x.e)]))].sort();
 function render() {
-  const day = $("day").value, segs = daySegs(day), act = segs.filter(x => x.kind === "active");
-  tiles(segs); syncSwitches(); (view === "hour" ? hourly : timeline)(segs);
+  const day = $("day").value, [a, b] = range(), segs = rangeSegs(a, b), act = segs.filter(x => x.kind === "active");
+  const trends = tab === "trends", last = new Date(b - 1);
+  cardsBox.dataset.tab = tab;
+  $("tiles").hidden = $("dateNav").hidden = tab === "rules";
+  $("periodSwitch").hidden = !trends;
+  $("rangeLabel").textContent = tab === "rules" ? "Tools, categories, contexts and the websites waiting to be classified."
+    : !trends ? dfmt(a, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    : `${dfmt(a, { day: "numeric", month: "short" })} – ${dfmt(last, { day: "numeric", month: "short", year: "numeric" })}` + (period === "all" ? " · everything kept in this page" : "");
+  syncSwitches();
+  if (tab === "rules") return;
+  tiles(segs);
+  if (trends) { daily(act, a, b); heat(act); } else (view === "hour" ? hourly : timeline)(segs);
   $("groupCard").hidden = !Object.keys(DATA.toolCategory).length;
-  bars("byGroup", sumBy(act, catOf), [], catColor);          // largest share first
-  bars("byTool", sumBy(act, x => x.tool), [], toolColor);
-  bars("byContext", sumBy(act, x => x.ctx), [], ctxColor);
-  bars("byVariant", sumBy(act.filter(x => x.tool === "GrokBot"), x => x.variant || (DATA.browsers.includes(x.app) ? "Grok in the browser" : "not identified")), [], {});
+  bars("byGroup", sumBy(act, catOf), catColor, [NO_CAT]);
+  bars("byTool", sumBy(act, x => x.tool), toolColor, [OTHER]);
+  bars("byContext", sumBy(act, x => x.ctx), ctxColor, [DATA.defaultContext]);
+  bars("byVariant", sumBy(act.filter(x => x.tool === "GrokBot"), x => x.variant || (DATA.browsers.includes(x.app) ? "Grok in the browser" : "not identified")), one(toolColor.GrokBot), ["not identified"]);
   const conv = act.filter(x => (DATA.titleTools || []).includes(x.tool));
   $("convCard").hidden = !(DATA.titleTools || []).length;
-  bars("byConv", sumBy(conv, x => x.tool + " / " + (x.variant || "(new or unnamed chat)")), [], toolColorByConv(conv));
-  bars("byApp", sumBy(act.filter(x => x.tool === OTHER), x => x.app || "—"), [], {});
+  bars("byConv", sumBy(conv, x => x.tool + " / " + (x.variant || "(new or unnamed chat)")), toolColorByConv(conv));
+  bars("byApp", sumBy(act.filter(x => x.tool === OTHER), x => x.app || "—"), one("var(--other)"));
+  if (trends) {
+    $("prev").disabled = period === "all" || !days.some(d => d < ymd(a));
+    $("next").disabled = period === "all" || !days.some(d => d >= ymd(b));
+    return;
+  }
   const base = [["From", s => hms(s.s), "t"], ["To", s => hms(s.e), "t"], ["Duration", s => dur(s.e - s.s), "t"]];
   table("idleTable", segs.filter(x => x.kind !== "active"), [...base, ["State", STATE]]);
   const min = $("hideShort").checked ? 60000 : 0;
   table("allTable", segs.filter(x => x.e - x.s >= min), [...base,
     ["State / tool", s => s.kind === "active" ? toolName(s) : STATE(s)], ["Context", s => s.ctx], ["Application", s => s.app],
     ["Correction", s => origNote(s) + (s.correction_note ? ` (${s.correction_note})` : "")], ["ID", s => s.id, "t"]]);
-  const i = days.indexOf(day);
   $("prev").disabled = !days.some(d => d < day); $("next").disabled = !days.some(d => d > day);
 }
 function shift(dir) {
   const day = $("day").value;
+  if (tab === "trends") {                                  // a week or a month back / forward
+    const d = dayOf(day);
+    if (period === "week") d.setDate(d.getDate() + 7 * dir); else d.setMonth(d.getMonth() + dir, 1);
+    $("day").value = ymd(d);
+    return render();
+  }
   const c = dir < 0 ? days.filter(d => d < day).pop() : days.find(d => d > day);
   if (c) { $("day").value = c; render(); }
 }
@@ -525,10 +712,10 @@ function discovery() {
   $("discToggle").hidden = $("discForget").hidden = !live;
   $("discToggle").textContent = DATA.discovery ? "Turn off" : "Turn on";
   $("discNote").textContent = live
-    ? "A website is assigned automatically when you pick a tool for it and leave its row. To assign several at once, tick them and type the tool into the field above the table (saved when you leave it or press Enter). Assigning adds the website to config.json and re-labels its already recorded time (the original stays in the corrections log). Pick an existing tool (the website takes its category and context) or type a new tool name; a new tool starts in “" + DATA.defaultContext + "” – set its category and context in “Categories and rules”. You can shorten the website name, e.g. docs.google.com → google.com, to cover the whole site. Totals are over the last 60 days."
+    ? "A website is assigned automatically when you pick a tool for it and leave its row. To assign several at once, tick them and type the tool into the field above the table (saved when you leave it or press Enter). Assigning adds the website to config.json and re-labels its already recorded time (the original stays in the corrections log). Pick an existing tool (the website takes its category and context) or type a new tool name; a new tool starts in “" + DATA.defaultContext + "” – set its category and context in “Categories and rules”. You can shorten the website name, e.g. docs.google.com → google.com, to cover the whole site. Totals are over the last " + (DATA.days || 60) + " days."
     : "This is a static copy. To assign websites, open the report from the tray icon (Open report).";
   if (!list.length) { $("discBody").innerHTML = `<div class="empty">${DATA.discovery ? "No unclassified websites recorded yet." : "Discovery mode is off."}</div>`; return; }
-  $("discBody").innerHTML = `<datalist id="toolList">${DATA.tools.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
+  $("discBody").innerHTML = `<datalist id="toolList">${TOOLS_AZ.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
     ${live ? `<div class="bulk"><span id="dCount">0 selected</span>
       <input id="dBulk" list="toolList" placeholder="tick websites, then type one tool for all of them" aria-label="Tool for the selected websites" disabled></div>` : ""}
     <div class="scroll"><table><thead><tr>${live ? `<th><input type="checkbox" id="dAll" aria-label="Select all websites"></th>` : ""}<th>Website</th><th>Time</th>${live ? "<th>Tool</th>" : ""}</tr></thead><tbody>` +
@@ -652,7 +839,7 @@ function categories() {
     && !DATA.browsers.includes(x.app) && !known.has(x.app)), x => x.app);
   [...loose.entries()].sort((a, b) => b[1] - a[1]).forEach(([n, ms]) => items.push({ kind: "process", name: n, tool: "", ctx: DATA.defaultContext, ms }));
   const groups = [...new Set(Object.values(DATA.toolCategory))].sort();
-  $("catBody").innerHTML = `<datalist id="catList">${DATA.tools.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
+  $("catBody").innerHTML = `<datalist id="catList">${TOOLS_AZ.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
     <datalist id="groupList">${groups.map(g => `<option value="${esc(g)}">`).join("")}</datalist>
     <h2>Tools</h2>
     <div class="scroll"><table><thead><tr><th>Category</th><th>Tool</th><th>Context</th></tr></thead><tbody>` +

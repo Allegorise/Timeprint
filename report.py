@@ -1,6 +1,6 @@
 """Generates report.html (daily statistics + timeline) and opens it in the browser.
 
-    python report.py              last 60 days, opens the browser
+    python report.py              last 92 days, opens the browser
     python report.py --days 14    different range
     python report.py --no-open    only writes the file
 
@@ -25,7 +25,7 @@ KEEP = ("id", "start", "end", "kind", "detail", "tool", "context", "variant", "a
         "corrected", "orig_kind", "orig_tool", "orig_context", "correction_note")
 
 
-def build(days=60, api_token=None):
+def build(days=92, api_token=None):
     """Returns (html, segment count). The html is one self-contained page. api_token is set only
     when the page is served by the tracker's local web UI; it enables the controls that save."""
     tracker.ensure_config()
@@ -39,6 +39,7 @@ def build(days=60, api_token=None):
         db.close()
     data = {
         "generated": datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+        "days": days,
         "tools": [r["tool"] for r in cfg.get("tools", [])],
         "contexts": [r["context"] for r in cfg.get("contexts", [])],
         "defaultContext": cfg.get("default_context", "Unassigned"),
@@ -61,7 +62,7 @@ def build(days=60, api_token=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--days", type=int, default=60)
+    ap.add_argument("--days", type=int, default=92)
     ap.add_argument("--no-open", action="store_true")
     args = ap.parse_args()
     html, n = build(args.days)

@@ -34,7 +34,7 @@ import traceback
 from datetime import datetime, timedelta, timezone
 from datetime import time as dtime
 
-TRACKER_VERSION = "2.9.0"
+TRACKER_VERSION = "2.10.0"
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE, "activity.db")
 CONFIG_PATH = os.path.join(BASE, "config.json")
@@ -128,7 +128,7 @@ def sample():
     proc, raw, hwnd = foreground()
     return {"proc": proc, "title": raw.lower(), "raw_title": raw, "idle": idle_seconds(),
             "locked": proc in ("lockapp", "logonui") or is_locked(),
-            "ui": lambda automation_id: _ui_reader.name_of(hwnd, automation_id).lower(),
+            "ui": lambda automation_id: _last_seen.keep(hwnd, automation_id, _ui_reader.name_of(hwnd, automation_id).lower()),
             "ui_raw": lambda automation_id: _ui_reader.name_of(hwnd, automation_id),
             "addr": lambda class_name: _ui_reader.value_of_class(hwnd, class_name)}
 
@@ -275,7 +275,22 @@ def domain_of(address):
     return host if re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", host) else ""
 
 
+class LastSeen:
+    """An app may drop the element we read (e.g. the bot heading) while its window stays the same.
+    Remembers, in memory only, the last text read per window and element and returns it while the
+    element cannot be read."""
+
+    def __init__(self):
+        self.seen = {}
+
+    def keep(self, hwnd, key, text):
+        if text:
+            self.seen[(hwnd, key)] = text
+        return text or self.seen.get((hwnd, key), "")
+
+
 _ui_reader = UiReader()
+_last_seen = LastSeen()
 
 
 # ───────────────────────── config and classification ─────────────────────────
@@ -423,7 +438,8 @@ def open_db(path=DB_PATH):
         kind text not null,
         tool text not null,
         context text not null,
-        note text not null default '');
+        note text not null default '',
+        variant text);                           -- null = the variant is not corrected
     create index if not exists corrections_segment on corrections(segment_id);
     """)
     have = {r[1] for r in db.execute("pragma table_info(segments)")}
@@ -431,13 +447,19 @@ def open_db(path=DB_PATH):
                 "run_id integer", "settings_id integer"):
         if col.split()[0] not in have:
             db.execute(f"alter table segments add column {col}")
+    if "variant" not in {r[1] for r in db.execute("pragma table_info(corrections)")}:
+        db.execute("alter table corrections add column variant text")
+    if "orig_variant" not in {r[1] for r in db.execute("pragma table_info(segments_effective)")}:
+        db.execute("drop view if exists segments_effective")
     db.execute("""create view if not exists segments_effective as
         select s.id, s.start_ts, s.end_ts,
                coalesce(c.kind, s.kind) as kind, coalesce(c.tool, s.tool) as tool,
                coalesce(c.context, s.context) as context,
-               s.variant, s.app, s.detail,
+               coalesce(c.variant, s.variant) as variant, s.app, s.detail,
                s.kind as orig_kind, s.tool as orig_tool, s.context as orig_context,
-               (c.id is not null and (c.kind<>s.kind or c.tool<>s.tool or c.context<>s.context)) as corrected,
+               s.variant as orig_variant,
+               (c.id is not null and (c.kind<>s.kind or c.tool<>s.tool or c.context<>s.context
+                                      or coalesce(c.variant, s.variant)<>s.variant)) as corrected,
                coalesce(c.note, '') as correction_note, coalesce(c.corrected_ts, '') as corrected_ts,
                s.run_id, s.settings_id
         from segments s
