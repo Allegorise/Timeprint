@@ -51,7 +51,11 @@ def build(days=92, api_token=None):
         "browsers": cfg.get("browsers", []),
         "toolCategory": {r["tool"]: r["category"] for r in cfg.get("tools", []) if r.get("category")},
         "discovery": bool(cfg.get("discover_domains")),
-        "titleTools": [r["tool"] for r in cfg.get("tools", []) if r.get("variant_from_title") or r.get("variant_from_ui_title")],
+        "titleTools": [r["tool"] for r in cfg.get("tools", [])
+                       if r.get("record_names") is not False
+                       and (r.get("variant_from_title") or r.get("variant_from_ui_title") or r.get("record_names"))],
+        "recordNames": {r["tool"]: tracker.records_names(r) for r in cfg.get("tools", [])},
+        "names": [{k: r.get(k, "") for k in ("tool", "match", "name", "category", "context")} for r in cfg.get("names", [])],
         "api": api_token,
         "segments": rows,
     }

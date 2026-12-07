@@ -237,9 +237,9 @@
     </div>
     <div class="card" data-card="conversation" data-tabs="day trends" id="convCard" hidden>
       <details open>
-        <summary><span class="ttl">Time by Conversation</span><span class="grip" aria-hidden="true">⠿</span></summary>
+        <summary><span class="ttl">Time by window / chat name</span><span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="byConv"></div>
-        <div class="note">Conversation names come from the browser tab name or the app window. They are stored only for tools marked <code>variant_from_title</code> or <code>variant_from_ui_title</code> in config.json; check this card before sharing the report.</div>
+        <div class="note">Names come from the browser tab or the program window. They are stored only for the tools you switch on in Rules → Tools (“Window / tab names”); there you can also give a name its own category or context. Check this card before sharing the report.</div>
       </details>
     </div>
     <div class="card" data-card="idle" data-tabs="day">
@@ -265,6 +265,13 @@
         <span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="discBody"></div>
         <div class="note" id="discNote"></div>
+      </details>
+    </div>
+    <div class="card" data-card="names" data-tabs="rules" id="names">
+      <details open>
+        <summary><span class="ttl">Window and chat names</span> <span class="note" id="nameState" style="font-weight:400;margin:0" aria-live="polite"></span><span class="grip" aria-hidden="true">⠿</span></summary>
+        <div id="nameBody"></div>
+        <div class="note" id="nameNote"></div>
       </details>
     </div>
     <div class="card" data-card="rules" data-tabs="rules" id="cats">
@@ -296,8 +303,22 @@ toolColor[OTHER] = "var(--other)";
 ["--s6", "--s7", "--s8", "--s1", "--s2"].forEach((v, i) => { if (DATA.contexts[i]) ctxColor[DATA.contexts[i]] = `var(${v})`; });
 ctxColor[DATA.defaultContext] = "var(--other)";
 // Categories (the level above tools) in the order they first appear in config.json.
-const NO_CAT = "(no category)", catColor = {}, catOf = s => DATA.toolCategory[s.tool] || NO_CAT;
-const CATS = [...new Set(DATA.tools.map(t => DATA.toolCategory[t]).filter(Boolean))];
+// A window / chat name can have its own category or context (config.json "names"); the whole name wins over "contains".
+const NAMES = DATA.names || [], REC = DATA.recordNames || {}, nameCache = new Map();
+function nameRule(tool, variant, key, only) {
+  const v = (variant || "").toLowerCase(), mine = NAMES.filter(r => r.tool === tool && r.name && r[key]);
+  if (!v || !mine.length) return "";
+  const hit = (only !== "contains" && mine.find(r => r.match !== "contains" && r.name.toLowerCase() === v))
+    || (only !== "exact" && mine.find(r => r.match === "contains" && v.includes(r.name.toLowerCase())));
+  return hit ? hit[key] : "";
+}
+function nameCat(s) {
+  const k = s.tool + "\u0000" + s.variant;
+  if (!nameCache.has(k)) nameCache.set(k, nameRule(s.tool, s.variant, "category"));
+  return nameCache.get(k);
+}
+const NO_CAT = "(no category)", catColor = {}, catOf = s => (s.variant && NAMES.length && nameCat(s)) || DATA.toolCategory[s.tool] || NO_CAT;
+const CATS = [...new Set([...DATA.tools.map(t => DATA.toolCategory[t]), ...NAMES.map(r => r.category)].filter(Boolean))];
 CATS.forEach((c, i) => catColor[c] = i < 8 ? `var(--s${i + 1})` : `var(--x${(i - 8) % 4 + 1})`);
 catColor[NO_CAT] = "var(--other)";
 
@@ -571,7 +592,7 @@ function bars(el, map, colors, last = []) {
 
 function toolColorByConv(list) {       // a conversation wears its tool's colour
   const m = {};
-  list.forEach(x => { m[x.tool + " / " + (x.variant || "(new or unnamed chat)")] = toolColor[x.tool]; });
+  list.forEach(x => { m[x.tool + " / " + (x.variant || "(no name)")] = toolColor[x.tool]; });
   return m;
 }
 
@@ -737,7 +758,7 @@ function render() {
   cardsBox.dataset.tab = tab;
   $("tiles").hidden = $("dateNav").hidden = $("smallBox").hidden = tab === "rules";
   $("periodSwitch").hidden = !trends;
-  $("rangeLabel").textContent = tab === "rules" ? "Tools, categories, contexts and the websites waiting to be classified."
+  $("rangeLabel").textContent = tab === "rules" ? "Tools, categories, contexts, window names and the websites waiting to be classified."
     : !trends ? dfmt(a, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
     : `${dfmt(a, { day: "numeric", month: "short" })} – ${dfmt(last, { day: "numeric", month: "short", year: "numeric" })}` + (period === "all" ? " · everything kept in this page" : "");
   syncSwitches();
@@ -745,14 +766,14 @@ function render() {
   if (tab === "rules") return;
   tiles(segs);
   if (trends) { daily(act, a, b); heat(act); } else (view === "hour" ? hourly : timeline)(segs);
-  $("groupCard").hidden = !Object.keys(DATA.toolCategory).length;
+  $("groupCard").hidden = !CATS.length;
   bars("byGroup", sumBy(act, catOf), catColor, [NO_CAT]);
   bars("byTool", sumBy(act, x => x.tool), toolColor, [OTHER]);
   bars("byContext", sumBy(act, x => x.ctx), ctxColor, [DATA.defaultContext]);
   bars("byVariant", sumBy(act.filter(x => x.tool === "GrokBot"), x => x.variant || (DATA.browsers.includes(x.app) ? "Grok in the browser" : "not identified")), one(toolColor.GrokBot), ["not identified"]);
   const conv = act.filter(x => (DATA.titleTools || []).includes(x.tool));
   $("convCard").hidden = !(DATA.titleTools || []).length;
-  bars("byConv", sumBy(conv, x => x.tool + " / " + (x.variant || "(new or unnamed chat)")), toolColorByConv(conv));
+  bars("byConv", sumBy(conv, x => x.tool + " / " + (x.variant || "(no name)")), toolColorByConv(conv));
   bars("byApp", sumBy(act.filter(x => x.tool === OTHER), x => x.app || "—"), one("var(--other)"));
   if (trends) {
     $("prev").disabled = period === "all" || !days.some(d => d < ymd(a));
@@ -955,10 +976,11 @@ function categories() {
   $("catBody").innerHTML = `<datalist id="catList">${TOOLS_AZ.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
     <datalist id="groupList">${groups.map(g => `<option value="${esc(g)}">`).join("")}</datalist>
     <h2>Tools</h2>
-    <div class="scroll"><table><thead><tr><th>Category</th><th>Tool</th><th>Context</th></tr></thead><tbody>` +
+    <div class="scroll"><table><thead><tr><th>Category</th><th>Tool</th><th>Context</th><th>Window / tab names</th></tr></thead><tbody>` +
     DATA.rules.map(r => `<tr data-tool="${esc(r.tool)}"><td>${catIn(catOf(r.tool), "Category of " + r.tool)}</td>
       <td>${live ? `<input class="cName" value="${esc(r.tool)}" aria-label="Name of tool ${esc(r.tool)}">` : esc(r.tool)}</td>
-      <td>${ctxSel(ctxOf(r.tool), "Context of " + r.tool)}</td></tr>`).join("") +
+      <td>${ctxSel(ctxOf(r.tool), "Context of " + r.tool)}</td>
+      <td><label class="chk" style="margin:0"><input type="checkbox" class="recName"${REC[r.tool] ? " checked" : ""}${live ? "" : " disabled"} aria-label="Record window and tab names of ${esc(r.tool)}"> ${REC[r.tool] ? "recorded" : "off"}</label></td></tr>`).join("") +
     `</tbody></table></div>
     <h2 style="margin-top:20px">Programs and websites</h2>
     <div class="scroll"><table><thead><tr><th>Program or website</th><th>Type</th><th>Category</th><th>Tool (optional)</th><th>Context</th></tr></thead><tbody>` +
@@ -977,7 +999,7 @@ function categories() {
     sortTable(t, i);
   });
   $("catNote").textContent = live
-    ? "Click a column name to sort by it; drag it onto another column to move it. Changes are saved automatically when you leave a field (the page then refreshes). Category → Tool → Context, e.g. Communication → Gmail → My company. Tools: rename a tool, give it a category (type a new name or pick one; empty = none) or move it, with everything in it, to another context. Programs and websites: the tool is optional – an existing tool brings its own category and context (change those in the Tools table); a new tool name creates the tool with the category and context you pick (saved when you leave the row); with no tool, pick the context directly (“" + DATA.defaultContext + "” = not assigned). Saving rewrites config.json; renames and moves also re-label the already recorded time (the original stays in the corrections log). Unassigned websites are in the card above."
+    ? "Click a column name to sort by it; drag it onto another column to move it. Changes are saved automatically when you leave a field (the page then refreshes). Category → Tool → Context, e.g. Communication → Gmail → My company. Tools: rename a tool, give it a category (type a new name or pick one; empty = none) or move it, with everything in it, to another context; “Window / tab names” decides whether the name of its window or browser tab is stored with the time (off = only the tool). Programs and websites: the tool is optional – an existing tool brings its own category and context (change those in the Tools table); a new tool name creates the tool with the category and context you pick (saved when you leave the row); with no tool, pick the context directly (“" + DATA.defaultContext + "” = not assigned). Saving rewrites config.json; renames and moves also re-label the already recorded time (the original stays in the corrections log). Unassigned websites are in the card above."
     : "This is a static copy. To change the rules, open the report from the tray icon (Open report).";
 }
 // Sorting: click a column name to sort by it, click again to reverse. The choice survives a reload.
@@ -994,7 +1016,7 @@ function sortTable(table, index) {
   if (at < 0) return;
   const val = tr => {
     const td = tr.children[at], f = td.querySelector("input, select");
-    return (f ? f.value : td.textContent).trim().toLowerCase();
+    return (f ? (f.type === "checkbox" ? String(+!f.checked) : f.value) : td.textContent).trim().toLowerCase();
   };
   const body = table.tBodies[0];
   [...body.rows].map((tr, i) => ({ tr, i, v: val(tr) }))
@@ -1067,9 +1089,19 @@ async function saveRow(tr) {
     categories();                                          // back to the saved values
   }
 }
+async function recordSwitch(box) {
+  const tool = box.closest("tr").dataset.tool, on = box.checked;
+  if (on && !confirm(`Store the window / tab names of ${tool} from now on?\n\nA name can be personal (a document, a chat, a subject). It stays only in this computer and shows in the card “Time by window / chat name”.`)) { box.checked = false; return; }
+  try {
+    await api("/record", { tool, on });
+    sessionStorage.setItem("catsBack", JSON.stringify({ y: scrollY, key: "", cls: "" }));
+    location.reload();
+  } catch (err) { box.checked = !on; alert("Could not save: " + err.message); }
+}
 $("cats").addEventListener("change", e => {
   const tr = e.target.closest("tbody tr");
   if (!tr) return;
+  if (e.target.matches(".recName")) return void recordSwitch(e.target);
   setTimeout(() => {                                       // after the “+ New context…” prompt
     const t = tr.querySelector(".dTool"), typed = t ? t.value.trim().toLowerCase() : "";
     const newTool = typed && !DATA.tools.some(x => x.toLowerCase() === typed);
@@ -1084,14 +1116,104 @@ $("cats").addEventListener("focusout", e => {
 document.addEventListener("focusin", e => {               // remembered so that a cancelled “+ New context…” changes nothing
   if (e.target.matches && e.target.matches("select.dCtx")) e.target.dataset.prev = e.target.value;
 });
+// Window and chat names: a name (or every name containing a text) can have its own category and context.
+function names() {
+  const live = !!DATA.api, SEP = "\u0000", onTools = TOOLS_AZ.filter(t => REC[t]);
+  const seen = sumBy(SEGS.filter(x => x.kind === "active" && x.variant && REC[x.tool]), x => x.tool + SEP + x.variant);   // only tools that record names
+  NAMES.filter(r => r.match !== "contains").forEach(r => {   // a rule whose name is older than this page still shows
+    if (![...seen.keys()].some(k => k.toLowerCase() === (r.tool + SEP + r.name).toLowerCase())) seen.set(r.tool + SEP + r.name, 0);
+  });
+  const toolCtx = t => DATA.toolContext[t] || DATA.defaultContext;
+  const catIn = (cur, inherit, label) => live
+    ? `<input class="nCat" list="nameCats" value="${esc(cur)}" placeholder="${esc(inherit || "none")}" aria-label="${esc(label)}">`
+    : esc(cur || (inherit ? inherit + " (from the tool)" : "–"));
+  const ctxSel = (cur, inherit, label) => live
+    ? `<select class="nCtx" aria-label="${esc(label)}"><option value="">(${esc(inherit)})</option>${[...DATA.contexts, DATA.defaultContext].map(c => `<option${c === cur ? " selected" : ""}>${esc(c)}</option>`).join("")}<option value="${NEW_CTX}">+ New context…</option></select>`
+    : esc(cur || inherit + " (from the tool)");
+  const row = (tool, name, match, ms) => {
+    const only = match === "contains" ? "contains" : "exact";
+    const cat = nameRule(tool, name, "category", only), ctx = nameRule(tool, name, "context", only);
+    const below = k => match === "contains" ? "" : nameRule(tool, name, k, "contains");   // what a "contains" rule already gives
+    return `<tr data-tool="${esc(tool)}" data-name="${esc(name)}" data-match="${match}" data-orig="${esc(JSON.stringify([cat, ctx]))}">
+      <td>${match === "contains" ? "contains “" + esc(name) + "”" : esc(name)}</td><td>${esc(tool)}</td>
+      ${match === "contains" ? "" : `<td class="t">${ms ? dur(ms) : "–"}</td>`}
+      <td>${catIn(cat, below("category") || DATA.toolCategory[tool] || "", "Category of " + name)}</td>
+      <td>${ctxSel(ctx, below("context") || toolCtx(tool), "Context of " + name)}</td>
+      ${match === "contains" && live ? `<td><button class="nDel">Remove</button></td>` : ""}</tr>`;
+  };
+  const text = NAMES.filter(r => r.match === "contains");
+  const list = [...seen.entries()].sort((a, b) => b[1] - a[1]);
+  $("nameBody").innerHTML = `<datalist id="nameCats">${[...CATS].sort().map(g => `<option value="${esc(g)}">`).join("")}</datalist>
+    <h2>Rules by text</h2>
+    <div class="scroll"><table><thead><tr><th>Name</th><th>Tool</th><th>Category</th><th>Context</th>${live ? "<th></th>" : ""}</tr></thead><tbody>` +
+    text.map(r => row(r.tool, r.name, "contains")).join("") +
+    (live && onTools.length ? `<tr id="nameAdd"><td><input class="aText" maxlength="80" placeholder="text in the name, e.g. invoice" aria-label="Text the name contains"></td>
+      <td><select class="aTool" aria-label="Tool">${onTools.map(t => `<option>${esc(t)}</option>`).join("")}</select></td>
+      <td>${catIn("", "", "Category for the new rule")}</td><td>${ctxSel("", "as the tool", "Context for the new rule")}</td>
+      <td><button id="nameAddBtn">Add</button></td></tr>` : "") +
+    (!text.length && !(live && onTools.length) ? `<tr><td colspan="5" class="empty">No rules.</td></tr>` : "") +
+    `</tbody></table></div>
+    <h2 style="margin-top:20px">Names recorded</h2>` +
+    (list.length ? `<div class="bulk"><input id="nameFilter" placeholder="Filter names or tools…" aria-label="Filter names"></div>
+    <div class="scroll" style="max-height:520px;overflow-y:auto"><table><thead><tr><th>Name</th><th>Tool</th><th>Time</th><th>Category</th><th>Context</th></tr></thead><tbody>` +
+    list.map(([k, ms]) => row(...k.split(SEP), "exact", ms)).join("") + `</tbody></table></div>`
+      : `<div class="empty">No names yet. Switch on “Window / tab names” for a tool in the table Tools below; names are stored from that moment on.</div>`);
+  $("nameNote").textContent = live
+    ? "Which tools store names is set in the table Tools below (“Window / tab names”). Here a name can get its own category and context; empty or in brackets = as its tool. “Rules by text” apply to every name of that tool containing the text (upper/lower case does not matter), e.g. “invoice” → Finance; a rule for one whole name wins over them. Saved when you leave a field. The category applies to all recorded time at once; a context also re-labels the recorded time (the original stays in the corrections log). Times are for the " + DATA.days + " days kept in this page."
+    : "This is a static copy. To change the rules, open the report from the tray icon (Open report).";
+}
+async function saveName(tr, remove) {
+  const cat = remove ? "" : tr.querySelector(".nCat").value.trim(), ctx = remove ? "" : tr.querySelector(".nCtx").value;
+  if (ctx === NEW_CTX || (!remove && JSON.stringify([cat, ctx]) === tr.dataset.orig)) return;
+  $("nameState").textContent = "Saving…";
+  try {
+    await api("/name", { tool: tr.dataset.tool, name: tr.dataset.name, match: tr.dataset.match, category: cat, context: ctx, new_context: !!ctx && isNewContext(ctx) });
+    sessionStorage.setItem("catsBack", JSON.stringify({ y: scrollY, key: "", cls: "" }));
+    location.reload();
+  } catch (err) {
+    $("nameState").textContent = "";
+    alert("Could not save: " + err.message);
+    names();
+  }
+}
+$("names").addEventListener("focusin", e => { if (e.target.matches && e.target.matches(".nCtx")) e.target.dataset.was = e.target.value; });
+$("names").addEventListener("change", e => {
+  const tr = e.target.closest("tbody tr");
+  if (!tr) return;
+  if (e.target.matches(".nCtx") && e.target.value === NEW_CTX) {
+    const name = (prompt("Name of the new context:") || "").trim().slice(0, 40);
+    const have = [...e.target.options].find(o => o.value !== NEW_CTX && o.value.toLowerCase() === name.toLowerCase());
+    if (!name) e.target.value = e.target.dataset.was || "";
+    else if (have) e.target.value = have.value;
+    else { e.target.insertBefore(new Option(name, name), e.target.lastElementChild); e.target.value = name; }
+  }
+  if (tr.id !== "nameAdd") saveName(tr);
+});
+$("names").addEventListener("click", e => {
+  const tr = e.target.closest("tbody tr");
+  if (e.target.matches(".nDel")) saveName(tr, true);
+  if (e.target.id !== "nameAddBtn") return;
+  const text = tr.querySelector(".aText").value.trim();
+  if (!text) return alert("Type the text the name should contain.");
+  if (!tr.querySelector(".nCat").value.trim() && !tr.querySelector(".nCtx").value) return alert("Pick a category or a context for the rule.");
+  Object.assign(tr.dataset, { tool: tr.querySelector(".aTool").value, name: text, match: "contains" });
+  saveName(tr);
+});
+$("names").addEventListener("input", e => {
+  if (e.target.id !== "nameFilter") return;
+  const q = e.target.value.trim().toLowerCase();
+  e.target.closest("#nameBody").querySelectorAll("table")[1].querySelectorAll("tbody tr")
+    .forEach(tr => { tr.hidden = !!q && !(tr.dataset.name + " " + tr.dataset.tool).toLowerCase().includes(q); });
+});
+names();
 categories();
 (() => {                                                   // after an autosave: same place, same field
   const back = JSON.parse(sessionStorage.getItem("catsBack") || "null");
   if (!back) return;
   sessionStorage.removeItem("catsBack");
   scrollTo(0, back.y);
-  $("catState").textContent = "✓ Saved";
-  setTimeout(() => { $("catState").textContent = ""; }, 4000);
+  $("catState").textContent = $("nameState").textContent = "✓ Saved";
+  setTimeout(() => { $("catState").textContent = $("nameState").textContent = ""; }, 4000);
   const tr = [...document.querySelectorAll("#cats tbody tr")].find(r => rowKey(r) === back.key);
   const el = tr && back.cls && tr.querySelector("." + back.cls.split(" ")[0]);
   if (el && !el.disabled) el.focus({ preventScroll: true });

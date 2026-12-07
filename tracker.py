@@ -34,7 +34,7 @@ import traceback
 from datetime import datetime, timedelta, timezone
 from datetime import time as dtime
 
-TRACKER_VERSION = "2.10.0"
+TRACKER_VERSION = "2.11.0"
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE, "activity.db")
 CONFIG_PATH = os.path.join(BASE, "config.json")
@@ -42,7 +42,7 @@ LOG_PATH = os.path.join(BASE, "tracker.log")
 
 # Config parts that influence the resulting data -> they go into the rules fingerprint.
 RULE_KEYS = ("poll_seconds", "idle_minutes", "log_app_name", "default_context",
-             "browsers", "browser_address_class", "discover_domains", "tools", "contexts", "never_idle_processes")
+             "browsers", "browser_address_class", "discover_domains", "tools", "contexts", "never_idle_processes", "names")
 GAP_MIN_SECONDS = 12      # a longer pause between samples (min. 2.5 samples) = tracker was not measuring (sleep, freeze)
 ABSORB_SECONDS = 60       # a shorter 'untracked' edge next to a sleep span is merged into the sleep
 
@@ -324,16 +324,48 @@ def title_label(raw, tool):
     t = re.sub(r"^\(\d+\+?\)\s*", "", t)
     name = re.escape(tool)
     t = re.sub(rf"\s*[-\u2013\u2014|:]\s*{name}( \w+)?\s*$", "", t, flags=re.I)   # "- Claude", "- Claude Code"
-    t = re.sub(rf"^{name}\s*[-\u2013\u2014|:]\s*", "", t, flags=re.I).strip()
+    t = re.sub(rf"^{name}\s*[-\u2013\u2014|:]\s*", "", t, flags=re.I)
+    t = re.sub(r"\S+@\S+\.\w+", "", t)                    # an e-mail address (e.g. in a mailbox title) is not kept
+    t = re.sub(r"(\s*[-\u2013\u2014|:])+\s*$", "", " ".join(t.split())).strip()
     return "" if t.lower() == tool.lower() else t[:80]
+
+
+def records_names(rule):
+    """Is the tool allowed to store window / tab names? `record_names` (the switch in the report)
+    decides; without it the older per-tool settings do."""
+    if rule.get("record_names") is not None:
+        return bool(rule["record_names"])
+    return bool(rule.get("variant_from_title") or rule.get("variant_from_ui_title")
+                or rule.get("variant_from_ui") or rule.get("variants"))
+
+
+def name_rule(cfg, tool, variant, key):
+    """The `key` ('category' or 'context') that `names` in config.json gives to this window / chat
+    name of this tool, or ''. A whole-name rule wins over a 'contains' rule."""
+    v = (variant or "").lower()
+    if not v:
+        return ""
+    mine = [r for r in cfg.get("names", []) if r.get("tool") == tool and r.get("name") and r.get(key)]
+    return (next((r[key] for r in mine if r.get("match") != "contains" and r["name"].lower() == v), None)
+            or next((r[key] for r in mine if r.get("match") == "contains" and r["name"].lower() in v), ""))
+
+
+def category_of(cfg, tool, variant=""):
+    """Category of a piece of time: from its name rule, else from its tool, else ''."""
+    named = name_rule(cfg, tool, variant, "category")
+    if named:
+        return named
+    return next((r.get("category", "") for r in cfg.get("tools", []) if r["tool"] == tool), "")
 
 
 def classify(cfg, proc, title, ui=None, addr=None, raw_title=None, ui_raw=None):
     """(tool, context, app, variant). The title (and, for tools with `variant_from_ui`, the name of
     one window element) is used only for matching against the keywords allowed in the config; the
     result carries a name from the config, never the text that was read. The one exception is a
-    tool with `variant_from_title` (on its own website the tab name is stored as the variant) or
-    `variant_from_ui_title` (in its own program the name of that one window element is stored)."""
+    tool with `variant_from_title` (on its own website the tab name is stored as the variant),
+    `variant_from_ui_title` (in its own program the name of that one window element is stored) or
+    `record_names` (the switch in the report: the tab name on its own website, the window name in
+    its own program). `record_names: false` stores no name at all for the tool."""
     is_browser = proc in cfg.get("browsers", [])
     tool, variant = "Other", ""
     rules = cfg.get("tools", [])
@@ -366,11 +398,19 @@ def classify(cfg, proc, title, ui=None, addr=None, raw_title=None, ui_raw=None):
             variant = title_label(raw_title if raw_title is not None else title, tool)
         if hit.get("variant_from_ui_title") and proc in hit.get("process", []):
             variant = title_label(ui_raw(hit["variant_from_ui_title"]) if ui_raw else "", tool)
+        own = proc in hit.get("process", []) or (is_browser and (on_domain(hit) if hit.get("domain") else True))
+        if hit.get("record_names") and not variant and own:
+            variant = title_label(raw_title if raw_title is not None else title, tool)
+        if hit.get("record_names") is False:
+            variant = ""
     # Explicit assignments (category, program, website) win; title keywords are the fallback.
     owner = (next((r for r in ctxs if tool in r.get("tool", [])), None)
              or next((r for r in ctxs if proc in r.get("process", [])), None) or in_ctx
              or next((r for r in ctxs if any(k in title for k in r.get("title", []))), None))
     context = owner["context"] if owner else cfg.get("default_context", "Unassigned")
+    named = name_rule(cfg, tool, variant, "context") if hit else ""   # a window / chat name with its own context
+    if named:
+        context = named
     app = (proc or "-") if cfg.get("log_app_name", True) else ""
     return tool, context, app, variant
 

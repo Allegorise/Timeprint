@@ -173,12 +173,79 @@ def save_tool(tool, name="", context="", db_path=None, new_context=False, catego
         old_ctx = _tool_context(cfg, old)
         context = _context_for(cfg, context or old_ctx, new_context)
         rule["tool"] = name
+        for n in cfg.get("names", []):                # its window / chat name rules follow the rename
+            if n.get("tool") == old:
+                n["tool"] = name
         _put_tool(cfg, old, None)
         _put_tool(cfg, name, context)
         _save(cfg)
     note = f"tool {old} edited in report"
     return (_relabel(db_path, "tool=? and context=?", (old, old_ctx), note, tool=name, context=context)
             + _relabel(db_path, "tool=?", (old,), note, tool=name))
+
+
+def set_record_names(tool, on):
+    """The switch 'record window / tab names' of one tool. Off = no name is stored for it from now
+    on (names already stored stay in the database)."""
+    with _config_lock:
+        cfg = _load()
+        rule = next((r for r in cfg["tools"] if r["tool"].lower() == tool.strip().lower()), None)
+        if rule is None:
+            raise ValueError("unknown tool")
+        rule["record_names"] = bool(on)
+        _save(cfg)
+
+
+def save_name_rule(tool, name, match="exact", category="", context="", db_path=None, new_context=False):
+    """Maps a window / chat name of `tool` to its own category and/or context. `match` 'exact' =
+    the whole name, 'contains' = every name containing the text. Both empty = the rule is removed.
+    The category is applied when a report or export is made; the context is stored with the time,
+    so the already recorded segments with such a name are re-labelled. Returns their number."""
+    tool, name, category, context = tool.strip(), " ".join(name.split()), category.strip(), context.strip()
+    if match not in ("exact", "contains"):
+        raise ValueError("invalid match type")
+    if not name or len(name) > 80 or re.search(r"[\x00-\x1f]", name):
+        raise ValueError("invalid name")
+    if category and _bad_name(category):
+        raise ValueError("invalid category name")
+    with _config_lock:
+        cfg = _load()
+        rule = next((r for r in cfg["tools"] if r["tool"].lower() == tool.lower()), None)
+        if rule is None:
+            raise ValueError("unknown tool")
+        tool = rule["tool"]
+        if category:
+            category = next((r["category"] for r in cfg.get("names", []) if r.get("category", "").lower() == category.lower()),
+                            _category_for(cfg, category))
+        if context:
+            context = _context_for(cfg, context, new_context)
+        names = [r for r in cfg.get("names", [])
+                 if not (r.get("tool") == tool and r.get("match", "exact") == match and r.get("name", "").lower() == name.lower())]
+        if category or context:
+            entry = {"tool": tool, "match": match, "name": name}
+            if category:
+                entry["category"] = category
+            if context:
+                entry["context"] = context
+            names.append(entry)
+        cfg["names"] = names
+        own = _tool_context(cfg, tool)
+        _save(cfg)
+    low = name.lower()
+    db = tracker.open_db(db_path or tracker.DB_PATH)
+    try:
+        todo = {}
+        for i, variant, ctx in db.execute(
+                "select id, variant, context from segments_effective where kind='active' and tool=? and variant<>''", (tool,)):
+            v = variant.lower()
+            if not (v == low if match == "exact" else low in v):
+                continue
+            want = tracker.name_rule(cfg, tool, variant, "context") or own
+            if want != ctx:
+                todo.setdefault(want, []).append(i)
+        return sum(tools.apply_fix(db, ids, context=c, note=f"name rule for {tool} saved in report") for c, ids in todo.items())
+    finally:
+        db.close()
 
 
 def set_discovery(on):
@@ -256,6 +323,16 @@ class _Handler(BaseHTTPRequestHandler):
                               new_context=bool(body.get("new_context")),
                               category=None if body.get("category") is None else str(body["category"]))
                 self.log(f"web ui: tool '{body.get('tool')}' saved as '{body.get('name')}' / '{body.get('context')}', {n} segments corrected")
+                out = {"ok": True, "corrected": n}
+            elif self.path == "/record":
+                set_record_names(str(body.get("tool", "")), bool(body.get("on")))
+                self.log(f"web ui: window / tab names of '{body.get('tool')}' {'on' if body.get('on') else 'off'}")
+                out = {"ok": True}
+            elif self.path == "/name":
+                n = save_name_rule(str(body.get("tool", "")), str(body.get("name", "")), str(body.get("match", "exact")),
+                                   str(body.get("category", "")), str(body.get("context", "")),
+                                   new_context=bool(body.get("new_context")))
+                self.log(f"web ui: name rule for '{body.get('tool')}' saved, {n} segments corrected")   # the name itself is not logged
                 out = {"ok": True, "corrected": n}
             elif self.path == "/discovery":
                 set_discovery(bool(body.get("on")))

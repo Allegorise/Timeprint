@@ -427,6 +427,68 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(s.db.execute("select tool, context, variant from segments order by id desc limit 2").fetchall(),
                          [("Other", "Home", ""), ("Other", "Home", "")])        # assigned website: its name is no longer stored
 
+    def test_names_switch_and_name_rules(self):
+        import copy, json, tempfile, webui
+        s = Sim()
+        s.cfg.cfg = dict(copy.deepcopy(CFG), tools=copy.deepcopy(CFG["tools"]) + [
+            {"tool": "Excel", "process": ["excel"], "title": [], "domain": [], "category": "Office"}])
+        tab = lambda raw, address: s.run(60, proc="chrome", title=raw.lower(), raw_title=raw, addr=lambda cls: address)
+        win = lambda raw, proc="excel": s.run(60, proc=proc, title=raw.lower(), raw_title=raw)
+        win("Budget 2027.xlsx - Excel")                                          # switch off: no name
+        tab("me/secret-repo - Google Chrome", "github.com/me/secret-repo")
+        with tempfile.TemporaryDirectory() as d:
+            cfg_path, db_path = os.path.join(d, "config.json"), os.path.join(d, "a.db")
+            with open(cfg_path, "w", encoding="utf-8") as f:
+                json.dump(s.cfg.cfg, f)
+            old, tracker.CONFIG_PATH = tracker.CONFIG_PATH, cfg_path
+            try:
+                for t in ("excel", "GitHub"):
+                    webui.set_record_names(t, True)
+                webui.set_record_names("GrokBot", False)
+                with self.assertRaises(ValueError):
+                    webui.set_record_names("Nothing", True)
+                s.cfg.cfg = json.load(open(cfg_path, encoding="utf-8"))
+                win("Budget 2027.xlsx - Excel")
+                win("Invoice 12 for someone@example.com - Excel")
+                tab("me/timeprint: tracker - Google Chrome", "github.com/me/timeprint")
+                tab("GitHub pricing - Google Chrome", "example.com/x")           # another website: not GitHub's own tab
+                s.run(60, proc="grok bot", title="x", ui=lambda aid: "scout")    # switched off: the bot is not stored
+                disk = tracker.open_db(db_path)
+                s.db.backup(disk)
+                disk.close()
+                self.assertEqual(webui.save_name_rule("Excel", "budget", "contains", "Finance", "Client", db_path), 1)
+                self.assertEqual(webui.save_name_rule("excel", "Invoice 12 for", "exact", "Sales", "", db_path), 0)
+                self.assertEqual(webui.save_name_rule("Excel", "invoice", "contains", "Finance", "Home", db_path, new_context=True), 1)
+                for bad in (("Nothing", "x"), ("Excel", ""), ("Excel", "x", "regex"), ("Excel", "x", "exact", "", "No such")):
+                    with self.assertRaises(ValueError):
+                        webui.save_name_rule(*bad, db_path=db_path)
+                cfg = json.load(open(cfg_path, encoding="utf-8"))
+                disk = tracker.open_db(db_path)
+                seen = disk.execute("select tool, variant, context from segments_effective where end_ts>start_ts order by id").fetchall()
+                rows = tools.daily_summary(disk, {"Excel": "Office"}, cfg["names"])
+                disk.close()
+                self.assertEqual(webui.save_name_rule("Excel", "budget", "contains", "", "", db_path), 1)   # removed: back to the tool's context
+                self.assertEqual(webui.save_tool("Excel", "Sheets", "", db_path), 3)
+                after = json.load(open(cfg_path, encoding="utf-8"))
+            finally:
+                tracker.CONFIG_PATH = old
+        self.assertEqual(seen, [("Excel", "", "Unassigned"), ("GitHub", "", "Unassigned"),
+                                ("Excel", "Budget 2027.xlsx", "Client"), ("Excel", "Invoice 12 for", "Home"),
+                                ("GitHub", "me/timeprint: tracker", "Unassigned"), ("Other", "", "Unassigned"),
+                                ("GrokBot", "", "My company")])
+        self.assertEqual({(r["conversation"], r["category"]) for r in rows if r["tool"] == "Excel"},
+                         {("", "Office"), ("Budget 2027.xlsx", "Finance"), ("Invoice 12 for", "Sales")})   # the whole name wins
+        self.assertEqual([(r["tool"], r["name"]) for r in after["names"]], [("Sheets", "Invoice 12 for"), ("Sheets", "invoice")])
+        self.assertEqual(tracker.category_of(cfg, "Excel", "My BUDGET"), "Finance")
+        self.assertEqual(tracker.category_of(cfg, "Excel", "notes"), "Office")
+        dump = "\n".join(s.db.iterdump()).lower()
+        for secret in ("secret-repo", "someone@example.com", "github pricing"):
+            self.assertNotIn(secret, dump)
+        s.cfg.cfg = cfg                                                         # the tracker now gives the context itself
+        win("Budget 2028.xlsx - Excel")
+        self.assertEqual(s.db.execute("select variant, context from segments order by id desc limit 1").fetchall(),
+                         [("Budget 2028.xlsx", "Client")])
+
     def test_clock_jump_back_never_overlaps(self):
         s = Sim()
         s.run(600)

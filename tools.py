@@ -68,9 +68,16 @@ def tool_categories(path=None):
         return {r["tool"]: r["category"] for r in json.load(f).get("tools", []) if r.get("category")}
 
 
-def daily_summary(db, categories=None):
+def name_rules(path=None):
+    """The window / chat name rules (`names`) from config.json."""
+    with open(path or tracker.CONFIG_PATH, encoding="utf-8") as f:
+        return json.load(f).get("names", [])
+
+
+def daily_summary(db, categories=None, names=None):
     """One row per day x kind x tool x context x conversation x app, with corrections applied.
-    `category` comes from the current rules (`categories`: {tool: category}), not from the database.
+    `category` comes from the current rules (`categories`: {tool: category}; `names`: the window /
+    chat name rules, which win), not from the database.
     `conversation` is the stored variant (chat or bot name) of a classified tool. A segment that crosses midnight is split between the days."""
     total = {}
     for a, b, kind, tool, ctx, variant, app, orig in db.execute(
@@ -80,7 +87,8 @@ def daily_summary(db, categories=None):
             variant = ""                                  # a website name stored by discovery mode is not a conversation
         while a < b:
             nxt = min(b, datetime.combine(a.date() + timedelta(days=1), datetime.min.time(), a.tzinfo))
-            key = (a.strftime("%Y-%m-%d"), kind, (categories or {}).get(tool, ""), tool or "", ctx or "",
+            named = tracker.name_rule({"names": names or []}, tool, variant, "category")
+            key = (a.strftime("%Y-%m-%d"), kind, named or (categories or {}).get(tool, ""), tool or "", ctx or "",
                    variant or "", app or "")
             total[key] = total.get(key, 0) + int((nxt - a).total_seconds())
             a = nxt
@@ -95,7 +103,7 @@ def write_summary(db, path=None):
     with open(tmp, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=SUMMARY_COLS)
         w.writeheader()
-        w.writerows(daily_summary(db, tool_categories()))
+        w.writerows(daily_summary(db, tool_categories(), name_rules()))
     os.replace(tmp, path)                                 # atomic: a reader never sees half a file
     return path
 

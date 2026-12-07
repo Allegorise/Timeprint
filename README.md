@@ -33,6 +33,10 @@ you as a page with charts. It is built for you alone: no team, no boss, no accou
 
 ![Dark mode](docs/screenshots/8-dark-mode.png)
 
+Window and chat names can get their own category and context:
+
+![Window and chat names](docs/screenshots/9-window-and-chat-names.png)
+
 The screenshots show made-up data; `demo-report.html` is the same demo as a page you can open.
 
 ## Using the report
@@ -98,6 +102,19 @@ counter and tool name are cut off and the rest is limited to 80 characters. The 
 content and address are never read. A new chat has no name until the site gives it one.
 Conversation names can be personal: check the card before sharing a report or an export. To
 turn it off, delete the `variant_from_title` line; names already stored stay in `activity.db`.
+
+**Any tool can record names.** In the live report, Rules -> Tools has a "Window / tab names"
+switch for every tool (`"record_names": true` on the tool rule). On, the tool stores the name
+of its browser tab (on its own website) or of its program window, cleaned the same way; an
+e-mail address in the name is cut out. Off (`false`) stores no name at all for that tool. It
+is off for everything you have not switched on, and it only applies from that moment on.
+
+**Names can have their own category and context.** The card "Window and chat names" in Rules
+lists every recorded name with its time. Give one name its own category and/or context, or
+add a rule by text ("every Excel window containing *invoice* -> Finance"); a rule for a whole
+name wins over a text rule, and a name without a rule follows its tool. The rules are the
+`"names"` list in `config.json`. A category applies to the whole history at once; a context
+also re-labels the recorded time through the corrections log.
 
 A desktop app has no tab name, so `"variant_from_ui_title": "<AutomationId>"` (set for Claude,
 element `RootWebArea`) reads the name of that single window element - the page title, e.g.
