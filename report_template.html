@@ -51,7 +51,9 @@
   .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .grow { flex: 1 1 0; }
   #theme { width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 16px; line-height: 1; }
-  .range { color: var(--ink2); font-size: 13px; min-height: 20px; margin: 0 2px 16px; }
+  .range { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; color: var(--ink2); font-size: 13px; min-height: 20px; margin: 0 2px 16px; }
+  .range label.chk { margin: 0; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .range input { accent-color: var(--accent); margin: 0; }
   button, input[type=date] { font: inherit; color: var(--ink); background: var(--surface);
          border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; transition: border-color .15s, color .15s, background .15s; }
   button { cursor: pointer; } button:disabled { opacity: .35; cursor: default; }
@@ -104,7 +106,7 @@
   #cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
   #cards > .card { margin: 0; grid-column: 1 / -1; min-width: 0; }
   #cards > .card.half { grid-column: auto; }
-  #cards > .card.tall { grid-row: span 3; }                /* Time by Tool: the next three half cards stack beside it */
+  #cards.packed { grid-auto-rows: 8px; row-gap: 0; }       /* rows and columns of the cards are set by pack() */
   #cards[data-tab="day"] > .card:not([data-tabs~="day"]),
   #cards[data-tab="trends"] > .card:not([data-tabs~="trends"]),
   #cards[data-tab="rules"] > .card:not([data-tabs~="rules"]) { display: none; }
@@ -115,6 +117,7 @@
   .card > details[open] > summary::before { content: "▾"; }
   .card > details:not([open]) > summary { margin-bottom: 0; }
   .card summary .ttl { flex: 1 1 auto; }
+  .card > details > summary:active { cursor: grabbing; }
   .card summary .grip { cursor: grab; color: var(--muted); padding: 0 4px; font-weight: 400; }
   .card summary .grip:hover { color: var(--accent); }
   #cards > .card.dropat { outline: 2px dashed var(--accent); outline-offset: 2px; }
@@ -158,7 +161,8 @@
     </div>
     <button id="theme"></button>
   </header>
-  <div class="range" id="rangeLabel"></div>
+  <div class="range"><span id="rangeLabel"></span>
+    <label class="chk" id="smallBox" title="Applies to every chart and list: names with less than 1 % of the time are folded into one grey item"><input type="checkbox" id="hideSmall"> Hide items under 1 %</label></div>
 
   <div class="tiles" id="tiles"></div>
 
@@ -175,7 +179,7 @@
           <div class="switch" role="group" aria-label="View">
             <button data-view="timeline">Timeline</button><button data-view="hour">By hour</button>
           </div>
-        <span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <span class="grip" aria-hidden="true">⠿</span></summary>
         <div class="scroll"><div id="timeline"></div></div>
         <div class="note" id="chartNote"></div>
       </details>
@@ -189,58 +193,58 @@
           <div class="switch" role="group" aria-label="Order">
             <button data-sort="share">Largest</button><button data-sort="az">A–Z</button>
           </div>
-        <span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <span class="grip" aria-hidden="true">⠿</span></summary>
         <div class="scroll"><div id="trend"></div></div>
         <div class="note">Each column is one day; its height is the active time. Hover a block for the exact total, click a day to open it.</div>
       </details>
     </div>
     <div class="card" data-card="heat" data-tabs="trends">
       <details open>
-        <summary><span class="ttl">When you are active</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <summary><span class="ttl">When you are active</span><span class="grip" aria-hidden="true">⠿</span></summary>
         <div class="scroll"><div id="heat"></div></div>
         <div class="note">Rows are days of the week, columns hours of the day. The stronger the colour, the more of that hour was active on average (full colour = the whole hour).</div>
       </details>
     </div>
     <div class="card" data-card="category" data-tabs="day trends" id="groupCard" hidden>
       <details open>
-        <summary><span class="ttl">Time by Category</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <summary><span class="ttl">Time by Category</span><span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="byGroup"></div>
       </details>
     </div>
-    <div class="card half tall" data-card="tool" data-tabs="day trends">
+    <div class="card half" data-card="tool" data-tabs="day trends">
       <details open>
-        <summary><span class="ttl">Time by Tool</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <summary><span class="ttl">Time by Tool</span><span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="byTool"></div>
       </details>
     </div>
     <div class="card half" data-card="context" data-tabs="day trends">
       <details open>
-        <summary><span class="ttl">Time by Context</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <summary><span class="ttl">Time by Context</span><span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="byContext"></div>
       </details>
     </div>
     <div class="card half" data-card="agent" data-tabs="day trends">
       <details open>
-        <summary><span class="ttl">Time by AI Agent</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <summary><span class="ttl">Time by AI Agent</span><span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="byVariant"></div>
       </details>
     </div>
     <div class="card half" data-card="app" data-tabs="day trends">
       <details open>
-        <summary><span class="ttl">“Other” by application</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <summary><span class="ttl">“Other” by application</span><span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="byApp"></div>
       </details>
     </div>
     <div class="card" data-card="conversation" data-tabs="day trends" id="convCard" hidden>
       <details open>
-        <summary><span class="ttl">Time by Conversation</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <summary><span class="ttl">Time by Conversation</span><span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="byConv"></div>
         <div class="note">Conversation names come from the browser tab name or the app window. They are stored only for tools marked <code>variant_from_title</code> or <code>variant_from_ui_title</code> in config.json; check this card before sharing the report.</div>
       </details>
     </div>
     <div class="card" data-card="idle" data-tabs="day">
       <details open>
-        <summary><span class="ttl">Idle time, sleep and measurement gaps</span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <summary><span class="ttl">Idle time, sleep and measurement gaps</span><span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="idleTable"></div>
       </details>
     </div>
@@ -248,7 +252,7 @@
       <details>
         <summary><span class="ttl">All segments (from–to)</span>
           <label class="chk"><input type="checkbox" id="hideShort" checked> hide shorter than 1 min</label>
-        <span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="allTable"></div>
       </details>
     </div>
@@ -258,14 +262,14 @@
           <span class="note" id="discState" style="margin:0;font-weight:400"></span>
           <button id="discToggle" hidden></button>
           <button id="discForget" hidden>Erase stored website names</button>
-        <span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="discBody"></div>
         <div class="note" id="discNote"></div>
       </details>
     </div>
     <div class="card" data-card="rules" data-tabs="rules" id="cats">
       <details open>
-        <summary><span class="ttl">Categories and rules</span> <span class="note" id="catState" style="font-weight:400;margin:0" aria-live="polite"></span><span class="grip" draggable="true" title="Drag onto another card to move this one" aria-hidden="true">⠿</span></summary>
+        <summary><span class="ttl">Categories and rules</span> <span class="note" id="catState" style="font-weight:400;margin:0" aria-live="polite"></span><span class="grip" aria-hidden="true">⠿</span></summary>
         <div id="catBody"></div>
         <div class="note" id="catNote"></div>
       </details>
@@ -300,7 +304,7 @@ catColor[NO_CAT] = "var(--other)";
 const $ = id => document.getElementById(id);
 const TOOLS_AZ = [...DATA.tools].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }));   // pick lists are A–Z
 
-// Cards: each one folds (click its title) and moves (drag the ⠿ handle onto another card).
+// Cards: each one folds (click its title) and moves (drag its title bar onto another card).
 // Order and folded state are remembered in this browser.
 const cardsBox = $("cards");
 const saved = (key, value) => value === undefined ? JSON.parse(localStorage.getItem(key) || "null") : localStorage.setItem(key, JSON.stringify(value));
@@ -320,16 +324,79 @@ cardsBox.addEventListener("toggle", e => {                 // toggle does not bu
   const open = saved("cardsOpen") || {};
   open[c.dataset.card] = e.target.open;
   saved("cardsOpen", open);
+  packSoon();
   if (e.target.open && ["day", "trend", "heat"].includes(c.dataset.card)) render();   // charts are drawn to the card's width
 }, true);
+// Half-width cards are packed into two columns of similar height, with no holes between them.
+// Done again whenever a card changes size (folding, hide under 1 %, another day, window width).
+const ROW = 8, GAP = 16, STRETCH = 240;                    // row unit and gap (as in the CSS); the most a card is stretched to level the columns
+function pack() {
+  const wide = !matchMedia("(max-width: 700px)").matches;
+  cardsBox.classList.toggle("packed", wide);
+  const cards = [...cardsBox.children].filter(c => getComputedStyle(c).display !== "none");
+  cards.forEach(c => { c.style.height = ""; });
+  if (!wide) { cards.forEach(c => { c.style.gridColumn = c.style.gridRow = ""; }); return; }
+  const natural = c => {                                   // the card's own height, even while it is stretched
+    const cs = getComputedStyle(c);
+    return c.firstElementChild.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+  };
+  const span = c => Math.ceil((natural(c) + GAP) / ROW);
+  let top = 0, run = [];
+  const flush = () => {                                    // a run of half cards: the split with the most even columns, order kept
+    if (!run.length) return;
+    const h = run.map(span);
+    let best = 0, bestDiff = Infinity;
+    for (let m = 0; m < 1 << Math.min(run.length, 12); m++) {
+      let a = 0, b = 0;
+      h.forEach((v, i) => { if (m >> i & 1) b += v; else a += v; });
+      const d = Math.abs(a - b) + (m & 1 ? .25 : 0);       // on a tie the first card stays on the left
+      if (d < bestDiff) { bestDiff = d; best = m; }
+    }
+    let a = top, b = top;
+    const lastIn = [null, null], endPx = [0, 0];
+    run.forEach((c, i) => {
+      const right = best >> i & 1, at = right ? b : a;
+      c.style.gridColumn = right ? "2" : "1";
+      c.style.gridRow = `${at + 1} / span ${h[i]}`;
+      lastIn[right] = { c, at }; endPx[right] = at * ROW + natural(c);
+      if (right) b += h[i]; else a += h[i];
+    });
+    const short = endPx[0] <= endPx[1] ? 0 : 1, gap = endPx[1 - short] - endPx[short];
+    if (lastIn[short] && lastIn[1 - short] && gap > 0 && gap <= STRETCH) {   // the shorter column's last card grows so both end level
+      const { c, at } = lastIn[short], height = natural(c) + gap;
+      c.style.height = height + "px";
+      c.style.gridRow = `${at + 1} / span ${Math.ceil((height + GAP) / ROW)}`;
+    }
+    top = Math.max(a, b);
+    run = [];
+  };
+  cards.forEach(c => {
+    if (c.classList.contains("half")) { run.push(c); return; }
+    flush();
+    const n = span(c);
+    c.style.gridColumn = "1 / -1";
+    c.style.gridRow = `${top + 1} / span ${n}`;
+    top += n;
+  });
+  flush();
+}
+let packFrame = 0;
+const packSoon = () => { clearTimeout(packFrame); packFrame = setTimeout(pack, 20); };   // a timer, not an animation frame: it also runs in a background tab
+const packWatch = new ResizeObserver(packSoon);
+[...cardsBox.children].forEach(c => packWatch.observe(c));
+addEventListener("resize", packSoon);
+
 let dragCard = null;
 const cardAt = e => { const el = elOf(e.target); return el && el.closest("#cards > .card"); };
 const clearDrop = () => cardsBox.querySelectorAll(".dropat").forEach(x => x.classList.remove("dropat"));
 cardsBox.addEventListener("click", e => { if (elOf(e.target).closest(".grip")) e.preventDefault(); });   // the handle does not fold the card
+// The whole title bar of a card is the handle (not the body: text there stays selectable, fields usable).
+cardsBox.querySelectorAll(":scope > .card > details > summary").forEach(h => { h.draggable = true; h.title = "Click to fold, drag to move the card"; });
 cardsBox.addEventListener("dragstart", e => {
-  const grip = elOf(e.target).closest(".grip");
-  if (!grip) return;
-  dragCard = grip.closest(".card");
+  const el = elOf(e.target), head = el.closest(".card > details > summary");
+  if (!head) return;
+  if (el.closest("button, input, label, select")) { e.preventDefault(); return; }   // switches and fields in the title are not handles
+  dragCard = head.closest(".card");
   e.dataTransfer.effectAllowed = "move";
   e.dataTransfer.setData("text/plain", dragCard.dataset.card);
   e.dataTransfer.setDragImage(dragCard, 20, 20);
@@ -347,6 +414,7 @@ cardsBox.addEventListener("drop", e => {
   const down = dragCard.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING;   // moving down: land after the target
   cardsBox.insertBefore(dragCard, down ? c.nextSibling : c);
   saved("cardsOrder", [...cardsBox.children].map(x => x.dataset.card));
+  pack();
 });
 cardsBox.addEventListener("dragend", () => { dragCard = null; clearDrop(); });
 const pad = n => String(n).padStart(2, "0");
@@ -428,8 +496,10 @@ function timeline(segs) {
   if (!segs.length) { $("timeline").innerHTML = `<div class="empty">No data for this day.</div>`; return; }
   const act = segs.filter(x => x.kind === "active");
   const pick = picker();
+  const totals = sumBy(act, pick.key), tiny = small(totals);
   const lanes = [                                          // the switch picks which lanes are drawn above the states
-    ...sorted(sumBy(act, pick.key), pick.last).map(k => ({ label: k, color: pick.color[k] || "var(--other)", list: act.filter(x => pick.key(x) === k), sect: pick.sect })),
+    ...sorted(totals, pick.last).filter(k => !tiny.has(k)).map(k => ({ label: k, color: pick.color[k] || "var(--other)", list: act.filter(x => pick.key(x) === k), sect: pick.sect })),
+    ...(tiny.size ? [{ label: `${tiny.size} under 1 %`, color: "var(--other)", list: act.filter(x => tiny.has(pick.key(x))), sect: pick.sect }] : []),
     { label: IDLE, color: "url(#hatch)", list: segs.filter(x => x.kind === "idle"), sect: "State" },
     { label: "PC Off / Sleep", color: "var(--off)", list: segs.filter(x => x.kind === "off"), sect: "State" },
     { label: "Not measured", color: "url(#dots)", list: segs.filter(x => x.kind === "untracked"), sect: "State" },
@@ -471,16 +541,32 @@ function timeline(segs) {
       <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="var(--surface)"/><circle cx="2.5" cy="2.5" r="1.1" fill="var(--muted)"/></pattern></defs>${out}</svg>`;
 }
 
+// "hide under 1 %": names with less than 1 % of the total are folded into one closing row, so sums stay complete.
+const small = map => {
+  const total = [...map.values()].reduce((a, b) => a + b, 0);
+  return new Set($("hideSmall").checked ? [...map.keys()].filter(k => map.get(k) / total < .01) : []);
+};
+// A chart split with the small names folded into one grey series when "hide under 1 %" is on.
+function folded(pick, act) {
+  const totals = sumBy(act, pick.key), tiny = small(totals), FOLD = `${tiny.size} under 1 %`;
+  return { key: s => tiny.has(pick.key(s)) ? FOLD : pick.key(s),
+           order: [...sorted(totals, pick.last).filter(k => !tiny.has(k)), ...(tiny.size ? [FOLD] : [])],
+           color: k => k === FOLD ? "var(--other)" : pick.color[k] || "var(--other)" };
+}
 function bars(el, map, colors, last = []) {
-  const keys = sorted(map, sortMode === "az" ? last : []);   // A–Z keeps the catch-all names at the end
-  if (!keys.length) { $(el).innerHTML = `<div class="empty">No data.</div>`; return; }
+  const tiny = small(map), rest = [...tiny].reduce((t, k) => t + map.get(k), 0);
+  const keys = sorted(map, sortMode === "az" ? last : []).filter(k => !tiny.has(k));   // A–Z keeps the catch-all names at the end
+  if (!map.size) { $(el).innerHTML = `<div class="empty">No data.</div>`; return; }
   const max = Math.max(...map.values()), total = [...map.values()].reduce((a, b) => a + b, 0);
+  const folded = tiny.size ? `<div class="name" style="color:var(--muted)"><span class="sw" style="background:var(--other)"></span>${tiny.size} under 1 %</div>
+      <div class="track"><div class="fill" style="width:${(rest / max * 100).toFixed(1)}%;background:var(--other)" title="${esc([...tiny].join(", "))}"></div></div>
+      <div class="num">${dur(rest)} · ${Math.round(rest / total * 100)} %</div>` : "";
   $(el).innerHTML = `<div class="bars">` + keys.map(k => {
     const c = colors[k] || "var(--other)", v = map.get(k);
     return `<div class="name"><span class="sw" style="background:${c}"></span>${esc(k || "—")}</div>
       <div class="track"><div class="fill" style="width:${(v / max * 100).toFixed(1)}%;background:${c}" title="${esc(k)}: ${dur(v)}"></div></div>
       <div class="num">${dur(v)} · ${Math.round(v / total * 100)} %</div>`;
-  }).join("") + `</div>`;
+  }).join("") + folded + `</div>`;
 }
 
 function toolColorByConv(list) {       // a conversation wears its tool's colour
@@ -499,7 +585,7 @@ function table(el, list, cols) {
 // Whole day by hour: one stacked column per hour (0-60 min), small segments merge into totals.
 function hourly(segs) {
   if (!segs.length) { $("timeline").innerHTML = `<div class="empty">No data for this day.</div>`; return; }
-  const pick = picker();
+  const pick = folded(picker(), segs.filter(x => x.kind === "active"));
   const stateKey = s => s.kind === "idle" ? IDLE : s.kind === "off" ? "PC Off / Sleep" : "Not measured";
   const keyOf = s => s.kind === "active" ? pick.key(s) : stateKey(s);
   const buckets = Array.from({ length: 24 }, () => new Map());
@@ -515,9 +601,9 @@ function hourly(segs) {
   });
   const present = new Set(buckets.flatMap(m => [...m.keys()]));
   const states = [IDLE, "PC Off / Sleep", "Not measured"];
-  const order = [...sorted(sumBy(segs.filter(x => x.kind === "active"), pick.key), pick.last), ...states.filter(k => present.has(k))];
+  const order = [...pick.order, ...states.filter(k => present.has(k))];
   const fill = k => k === IDLE ? "url(#hatch)" : k === "PC Off / Sleep" ? "var(--off)" : k === "Not measured" ? "url(#dots)"
-    : pick.color[k] || "var(--other)";
+    : pick.color(k);
   const W = 1040, L = 44, R = 8, TOP = 12, PH = 220, H = TOP + PH + 26;
   const cw = (W - L - R) / 24, bw = cw - 8;
   const y = min => TOP + PH - min / 60 * PH;
@@ -550,11 +636,11 @@ function hourly(segs) {
 // Trends: one stacked column per day of the period (active time only).
 function daily(act, a, b) {
   if (!act.length) { $("trend").innerHTML = `<div class="empty">No activity in this period.</div>`; return; }
-  const pick = picker(), list = [];
+  const pick = folded(picker(), act), list = [];
   for (const d = new Date(a); d < b; d.setDate(d.getDate() + 1)) list.push(ymd(d));
   const per = new Map(list.map(k => [k, new Map()]));
   act.forEach(x => { const m = per.get(ymd(x.s)); if (m) m.set(pick.key(x), (m.get(pick.key(x)) || 0) + (x.e - x.s)); });
-  const order = sorted(sumBy(act, pick.key), pick.last);
+  const order = pick.order;
   const total = k => [...per.get(k).values()].reduce((t, v) => t + v, 0);
   const maxH = Math.max(...list.map(total)) / 3600000, step = maxH > 8 ? 4 : maxH > 4 ? 2 : 1, top = Math.max(step, Math.ceil(maxH / step) * step);
   const W = 1040, L = 44, R = 8, TOP = 12, PH = 220, H = TOP + PH + 40, n = list.length;
@@ -572,7 +658,7 @@ function daily(act, a, b) {
       const ms = m.get(name); if (!ms) return;
       const hh = ms / 3600000, t = y(acc + hh), hgt = Math.max(1, y(acc) - t);
       const tip = `${name}|${dfmt(d, { weekday: "long", day: "numeric", month: "long" })}|${dur(ms)}|${Math.round(ms / tot * 100)} % of ${dur(tot)}`;
-      out += `<rect class="seg" data-day="${k}" data-tip="${esc(tip)}" x="${x0.toFixed(1)}" y="${t.toFixed(1)}" width="${bw.toFixed(1)}" height="${hgt.toFixed(1)}" fill="${pick.color[name] || "var(--other)"}"/>`;
+      out += `<rect class="seg" data-day="${k}" data-tip="${esc(tip)}" x="${x0.toFixed(1)}" y="${t.toFixed(1)}" width="${bw.toFixed(1)}" height="${hgt.toFixed(1)}" fill="${pick.color(name)}"/>`;
       acc += hh;
     });
     if (i % every === 0) {
@@ -581,7 +667,7 @@ function daily(act, a, b) {
       out += `<text class="tick" x="${mid}" y="${H - 8}" text-anchor="middle">${dfmt(d, n <= 16 ? { weekday: "short" } : { month: "short" })}</text>`;
     }
   });
-  const legend = order.map(k => `<span class="lg"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="${pick.color[k] || "var(--other)"}"/></svg>${esc(k)}</span>`).join("");
+  const legend = order.map(k => `<span class="lg"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="${pick.color(k)}"/></svg>${esc(k)}</span>`).join("");
   $("trend").innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="min-width:680px" role="img" aria-label="Active time per day">${out}</svg><div class="legend">${legend}</div>`;
 }
 
@@ -649,12 +735,13 @@ function render() {
   const day = $("day").value, [a, b] = range(), segs = rangeSegs(a, b), act = segs.filter(x => x.kind === "active");
   const trends = tab === "trends", last = new Date(b - 1);
   cardsBox.dataset.tab = tab;
-  $("tiles").hidden = $("dateNav").hidden = tab === "rules";
+  $("tiles").hidden = $("dateNav").hidden = $("smallBox").hidden = tab === "rules";
   $("periodSwitch").hidden = !trends;
   $("rangeLabel").textContent = tab === "rules" ? "Tools, categories, contexts and the websites waiting to be classified."
     : !trends ? dfmt(a, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
     : `${dfmt(a, { day: "numeric", month: "short" })} – ${dfmt(last, { day: "numeric", month: "short", year: "numeric" })}` + (period === "all" ? " · everything kept in this page" : "");
   syncSwitches();
+  packSoon();
   if (tab === "rules") return;
   tiles(segs);
   if (trends) { daily(act, a, b); heat(act); } else (view === "hour" ? hourly : timeline)(segs);
@@ -696,6 +783,8 @@ $("day").onchange = render; $("hideShort").onchange = render;
 $("prev").onclick = () => shift(-1); $("next").onclick = () => shift(1);
 $("today").onclick = () => { $("day").value = ymd(new Date()); render(); };
 $("hideShort").onclick = e => e.stopPropagation();
+try { $("hideSmall").checked = localStorage.getItem("at-small") === "hide"; } catch (e) {}
+$("hideSmall").onchange = () => { try { localStorage.setItem("at-small", $("hideSmall").checked ? "hide" : "show"); } catch (e) {} render(); };
 $("foot").textContent = `Generated ${DATA.generated.replace("T", " ")} · ` + (DATA.api ? "reload the page for fresh data" : "run report again for fresh data");
 
 function themeButton() {

@@ -16,8 +16,10 @@ you as a page with charts. It is built for you alone: no team, no boss, no accou
 - **The report is a page in your browser**, served from your own computer, so it works offline
   and nobody else can reach it.
 - **Three sections**: *Day* (one day in detail), *Trends* (a week, a month or everything:
-  active time per day and the hours you are usually active) and *Rules*. Names in charts can
-  be ordered by largest share or A-Z.
+  active time per day and the hours you are usually active) and *Rules*.
+- **A view that adapts to you**: order names by largest share or A-Z, hide everything under
+  1 % (it is folded into one grey item, so totals stay complete), fold cards and drag them by
+  their title into the order you like, switch between light and dark.
 - **Category -> Tool -> Context, set up your way** right in the report: rename tools, give them
   categories, assign websites one by one or several at once. Changes also apply to time already
   recorded.
@@ -29,7 +31,23 @@ you as a page with charts. It is built for you alone: no team, no boss, no accou
 
 ![Trends](docs/screenshots/7-trends.png)
 
+![Dark mode](docs/screenshots/8-dark-mode.png)
+
 The screenshots show made-up data; `demo-report.html` is the same demo as a page you can open.
+
+## Using the report
+
+- **Day / Trends / Rules** at the top switch the section. In Trends pick Week, Month or All and
+  step with the arrows; click a day's column to open that day.
+- **By tool / By category / By context** and **Largest / A-Z** above a chart change how it is
+  split and ordered; the lists below follow the same order.
+- **Hide items under 1 %** (top right) applies to every chart and list of the section.
+- **Cards**: click a title to fold a card, drag the title bar onto another card to move it. The
+  half-width cards arrange themselves into two columns of similar height.
+- **The round button** in the header switches light and dark; until you use it the report
+  follows the system setting.
+
+All of these choices are remembered in your browser.
 
 ## Getting started
 
